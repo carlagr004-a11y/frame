@@ -1,0 +1,13 @@
+{
+  "name": "ai-project",
+  "private": true,
+  "type": "module",
+  "description": "A website that runs an AI model in the visitor's browser, hosted on GitHub Pages.",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "check": "node tools/check-site.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

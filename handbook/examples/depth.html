@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Depth from one photo in one HTML file: Depth Anything V2 Small (Apache-2.0) through
+  Transformers.js guesses how far away each pixel is. About 60 lines, no build tools. It is the
+  shortest version of the Image tools page, which also segments, finds objects by name and removes
+  backgrounds. Transformers.js comes from the jsDelivr CDN and downloads the model (about 27 MB)
+  from Hugging Face into the browser cache. Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      img, canvas { width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h1>Depth in one file</h1>
+    <p id="status">Loading the model</p>
+    <label>Photo <input type="file" id="file" accept="image/*" /></label>
+    <div class="pair">
+      <img id="photo" src="./assets/coffee.jpg" alt="The photo" />
+      <canvas id="depth" role="img" aria-label="Depth: near is light, far is dark"></canvas>
+    </div>
+    <script type="module">
+      import { pipeline, RawImage } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+      const status = document.getElementById('status');
+
+      // 1. Download the model (the first time only). 8-bit weights run well on the processor.
+      const estimate = await pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', {
+        dtype: 'q8',
+        progress_callback: (p) => p.status === 'progress' && (status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`),
+      });
+
+      // 2. The model gives one number per pixel: larger means nearer. The pipeline scales them to
+      //    a grey picture (0 to 255) at the photo's size. The distances are relative: the model
+      //    knows that the cup is in front of the table, not how many metres away either is.
+      async function run() {
+        status.textContent = 'Measuring';
+        const started = performance.now();
+        const { depth } = await estimate(await RawImage.fromURL(document.getElementById('photo').src));
+        const canvas = document.getElementById('depth');
+        canvas.width = depth.width;
+        canvas.height = depth.height;
+        const pixels = new ImageData(depth.width, depth.height);
+        depth.data.forEach((v, i) => pixels.data.set([v, v, v, 255], i * 4));
+        canvas.getContext('2d').putImageData(pixels, 0, 0);
+        status.textContent = `Done in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+      }
+
+      document.getElementById('file').addEventListener('change', (event) => {
+        document.getElementById('photo').src = URL.createObjectURL(event.target.files[0]);
+      });
+      document.getElementById('photo').addEventListener('load', run);
+      if (document.getElementById('photo').complete) run(); // already loaded: no load event will come
+    </script>
+  </body>
+</html>

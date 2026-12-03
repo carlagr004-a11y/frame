@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  List of the examples in this folder. Open it with `node tools/serve.mjs handbook/examples`.
+  Each example is one HTML file with its code and comments inside; read it with "View page source"
+  or in your editor. The examples are deliberately unstyled: they show how the code works, not how a
+  project should look.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Examples</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 46rem; }
+      li { margin-block: 0.4rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Examples, one file each</h1>
+    <p>Every file runs a model in this browser. Large models download only after a click.</p>
+    <h2>Language models and agents</h2>
+    <ul>
+      <li><a href="chat.html">chat.html</a>: a chatbot with a system prompt (Qwen3.5 0.8B, WebLLM, needs WebGPU)</li>
+      <li><a href="agent.html">agent.html</a>: an agent that calls two tools, the loop written out (Qwen3.5 2B)</li>
+      <li><a href="map-agent.html">map-agent.html</a>: an agent that moves a map, finds places and checks the weather (Qwen3.5 2B, Leaflet, OpenStreetMap)</li>
+      <li><a href="ask-documents.html">ask-documents.html</a>: answers from your own texts (retrieval, RAG)</li>
+      <li><a href="live-data.html">live-data.html</a>: live numbers from an open API in the prompt, compared with no numbers</li>
+      <li><a href="code-writer.html">code-writer.html</a>: a model writes a small web page, shown in a safe sandbox</li>
+    </ul>
+    <h2>Text</h2>
+    <ul>
+      <li><a href="search-by-meaning.html">search-by-meaning.html</a>: search texts by meaning with embeddings (MiniLM, 23 MB)</li>
+      <li><a href="translate.html">translate.html</a>: Opus-MT and the browser's own translator</li>
+    </ul>
+    <h2>Pictures</h2>
+    <ul>
+      <li><a href="detect-objects.html">detect-objects.html</a>: run your own YOLO26 export (choose the .onnx file)</li>
+      <li><a href="sort-pictures.html">sort-pictures.html</a>: sort pictures into your own categories by examples (SigLIP 2)</li>
+      <li><a href="describe-picture.html">describe-picture.html</a>: describe a picture (Florence-2)</li>
+      <li><a href="read-text.html">read-text.html</a>: read text in a picture (Tesseract.js)</li>
+      <li><a href="depth.html">depth.html</a>: depth from one picture (Depth Anything V2 Small)</li>
+    </ul>
+    <h2>Sound</h2>
+    <ul>
+      <li><a href="speech.html">speech.html</a>: speech to text with Whisper, and the system's voices to read it back</li>
+    </ul>
+  </body>
+</html>

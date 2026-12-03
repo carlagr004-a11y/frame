@@ -1,0 +1,28 @@
+# Secrets: tokens and keys stay on your computer
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+
+# Training data and output: large, and may contain private pictures (handbook/training/datasets.md).
+# Remove a line only if the data may be public and is small.
+training/data/
+training/runs/
+runs/
+wandb/
+*.ckpt
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/

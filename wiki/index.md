@@ -1,0 +1,26 @@
+# Wiki index
+
+This project's own memory. The agent keeps it current; `AGENTS.md` describes how. One line per page.
+
+## Start here
+
+- [project.md](project.md): the idea, audience, inputs and outputs, devices, deadline
+- [design.md](design.md): the student's references, words, constraints and design decisions
+- [roadmap.md](roadmap.md): milestones with checkboxes, the record of progress
+- [log.md](log.md): dated entries of what happened in each session
+- [lessons.md](lessons.md): problems met and how they were solved, for other students
+
+## Models and data
+
+- [models.md](models.md): every model in use, with version, license, size and check date
+- [datasets.md](datasets.md): every dataset, with source, license, consent and split
+
+## Decisions
+
+- [decisions/](decisions/): one note per choice someone might question later
+- [decisions/0001-detection-strategy.md](decisions/0001-detection-strategy.md): YOLO26n with tap-to-correct; architecture detection later
+
+## Experiments
+
+- [experiments/](experiments/): one file per training run or comparison
+- [experiments/0001-colab-model-comparison.md](experiments/0001-colab-model-comparison.md): YOLO26m, Florence-2 and Grounding DINO on five photographs

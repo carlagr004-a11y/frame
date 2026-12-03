@@ -1,0 +1,67 @@
+# Project
+
+Status: initialized 2026-12-03. Interview complete; Milestone 1 in progress.
+
+## Idea
+
+FRAME is a browser-based AI photography composition analyzer. A visitor uploads a photograph and
+receives a visual composition report: the main subject outlined, a rule-of-thirds grid with
+measurements, a score with a breakdown, and short suggestions for improvement. All analysis runs in
+the visitor's browser; photographs never leave the device.
+
+## What a visitor does
+
+1. Chooses an example photograph or uploads one from their device.
+2. Sees the photograph analysed in the browser.
+3. Reads the annotated result: main subject, thirds grid, nearest intersection, score and tips.
+4. Can correct the main subject by tapping another detected candidate, or by tapping the subject when
+   the detector finds nothing.
+
+## Input and output
+
+Input: one photograph (JPEG, PNG or WebP), from a file picker/drag-and-drop or a built-in example.
+No camera capture in the first version.
+
+Output: the photograph with overlays (subject outline, thirds grid, intersections), a composition
+score out of 100, a breakdown of the measurements behind it, and 3-4 short suggestions. The report
+states that the score is a heuristic, not a verdict.
+
+## Audience and devices
+
+Photography learners, from beginners to hobbyists. They open FRAME on a phone after shooting and on a
+laptop at home. The core experience must work at 320 px wide and on desktop, with keyboard access.
+
+## Models and data, first thoughts
+
+- Browser detector: YOLO26n exported to ONNX, run with ONNX Runtime Web in a Web Worker. Chosen for
+  size (5.5 MB `.pt`; about 10 MB ONNX) and speed on phones. License AGPL-3.0; the site code is
+  published under AGPL-3.0.
+- Main subject: a JavaScript port of the student's heuristic (confidence, size, position, semantics),
+  plus tap-to-correct. YOLO26n knows 80 everyday classes; it cannot detect buildings, arches or
+  balconies. Those are a later milestone.
+- Tested in Colab: YOLO26m (Ultralytics 8.4.215), Florence-2-base (transformers 4.49.0), Grounding
+  DINO tiny (transformers 4.53.3). See `wiki/experiments/0001-colab-model-comparison.md`.
+- Test data: five photographs used in Colab, some sourced from the internet. They stay private in
+  `training/data/`; public examples will be the student's own or openly licensed, with credit.
+- No custom training in the first version. Architecture detection later may use OWLv2 or a custom
+  YOLO26n trained on an architecture dataset.
+
+## Training computer
+
+Acer Aspire A517-53G, Intel Core i7-1260P, 16 GB RAM, NVIDIA GeForce RTX 2050 with 4 GB graphics
+memory, Windows 11 Home. Fine for browser testing and small exports; heavier training and model
+experiments run in Google Colab.
+
+## Look and feel
+
+Precise, editorial, minimal, artistic, sophisticated. Not corporate, playful or futuristic.
+References: Aperture Magazine (editorial photography layouts, strong typography, whitespace), Are.na
+(minimal interface, neutral colours, modular grid), Kinfolk (restrained palette, generous spacing,
+elegant typography). The photograph is the main visual event; the interface stays quiet.
+
+## Deadline and must-haves
+
+Due in 2-3 weeks. The submitted version contains the core report only: upload and examples, main
+subject detection with tap correction, rule-of-thirds overlay and measurements, score with breakdown,
+short tips, phone and laptop support, credits and limits. Architecture detection, secondary subjects,
+camera capture and extra composition rules are later milestones.

@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  A map that a small language model controls, in one HTML file. The model (Qwen3.5 2B, about 2.2 GB,
+  Apache-2.0) runs with WebLLM in the browser and can call three tools: show a place, list places of
+  one kind near the map's centre, and get the weather. The tools are ordinary JavaScript; the model
+  only writes requests to use them. Needs WebGPU (Chrome, Edge, Safari 26); the model downloads on
+  the first question.
+
+  The map is Leaflet with OpenStreetMap tiles. Places come from OpenStreetMap's Nominatim (search by
+  name) and Overpass API (places nearby), the weather from Open-Meteo. All are free, need no key, and
+  ask for fair use: credit OpenStreetMap on the map, at most one Nominatim search per second, and no
+  requests in a loop. A busy class project should use
+  a tile service of its own (handbook/data-and-maps.md).
+  Open it with `node tools/serve.mjs handbook/examples`. The loop is explained in handbook/agents.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Map agent in one file</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 50rem; }
+      #map { height: 24rem; margin-block: 1rem; }
+      #log p { white-space: pre-wrap; margin-block: 0.3rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Map agent in one file</h1>
+    <form id="form"><input id="question" size="45" aria-label="Question" value="Show me Gwangjang Market in Seoul and the cafes around it." /> <button>Ask</button></form>
+    <p id="status" role="status">The model downloads on the first question.</p>
+    <div id="map"></div>
+    <div id="log"></div>
+    <script type="module">
+      import * as L from 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
+      const $ = (id) => document.getElementById(id);
+      const show = (text) => $('log').append(Object.assign(document.createElement('p'), { textContent: text }));
+      const MODEL = 'Qwen3.5-2B-q4f16_1-MLC'; // 0.8B is too small for tools (it repeated calls in our test)
+      let engine = null;
+
+      // 1. The map. OpenStreetMap's tiles must be credited.
+      const map = L.map('map').setView([37.5665, 126.978], 12);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+      const markers = L.layerGroup().addTo(map);
+      const getJson = async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status}`);
+        return response.json();
+      };
+
+      // 2. The tools: a name, a description the model reads, its arguments, and the code that runs.
+      const tools = {
+        show_place: {
+          description: 'Find a place by name, move the map there and mark it.',
+          parameters: { type: 'object', properties: { name: { type: 'string', description: 'Place name, e.g. "Gwangjang Market, Seoul"' } }, required: ['name'] },
+          async run({ name }) {
+            // Open-Meteo knows cities and towns; Nominatim (OpenStreetMap) also knows markets and buildings.
+            const hits = await getJson(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`);
+            if (!hits[0]) return { found: false, name };
+            const [lat, lon] = [Number(hits[0].lat), Number(hits[0].lon)];
+            map.flyTo([lat, lon], 16);
+            markers.clearLayers();
+            L.marker([lat, lon]).addTo(markers).bindPopup(hits[0].display_name);
+            return { found: true, name: hits[0].display_name.split(',').slice(0, 3).join(','), latitude: lat, longitude: lon };
+          },
+        },
+        nearby: {
+          description: 'List and mark places of one kind near the centre of the map. kind is an OpenStreetMap tag such as "amenity=cafe", "amenity=library", "tourism=museum", "leisure=park".',
+          parameters: { type: 'object', properties: { kind: { type: 'string' } }, required: ['kind'] },
+          async run({ kind }) {
+            const [key, value] = String(kind).split('=');
+            const { lat, lng } = map.getCenter();
+            const query = `[out:json][timeout:15];nwr(around:500,${lat},${lng})["${key}"${value ? `="${value}"` : ''}];out center 8;`;
+            const json = await getJson(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
+            const places = (json.elements ?? []).map((e) => ({ name: e.tags?.name ?? '(no name)', lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon }));
+            for (const p of places) L.circleMarker([p.lat, p.lon], { radius: 7 }).addTo(markers).bindPopup(p.name);
+            return { count: places.length, names: places.map((p) => p.name) };
+          },
+        },
+        weather: {
+          description: 'Current weather at the centre of the map.',
+          parameters: { type: 'object', properties: {} },
+          async run() {
+            const { lat, lng } = map.getCenter();
+            const f = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation,wind_speed_10m`);
+            return { temperature_celsius: f.current.temperature_2m, precipitation_mm: f.current.precipitation, wind_kmh: f.current.wind_speed_10m };
+          },
+        },
+      };
+
+      // 3. The system prompt lists the tools in the "Hermes" format that Qwen models were trained on.
+      const signatures = Object.entries(tools).map(([name, t]) => JSON.stringify({ type: 'function', function: { name, description: t.description, parameters: t.parameters } }));
+      const system = `You control a map for the user. You can call functions. Their signatures are inside <tools></tools>:
+<tools>
+${signatures.join('\n')}
+</tools>
+To call a function, reply with only this:
+<tool_call>
+{"name": "function_name", "arguments": {"argument": "value"}}
+</tool_call>
+The result comes back inside <tool_response></tool_response>. Call one function at a time. When you are done, answer in one or two plain sentences. Never invent a result.`;
+
+      $('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!engine) {
+          const { CreateMLCEngine } = await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+          engine = await CreateMLCEngine(MODEL, { initProgressCallback: (r) => ($('status').textContent = r.text) });
+        }
+        const messages = [{ role: 'system', content: system }, { role: 'user', content: $('question').value }];
+        const done = new Set(); // calls already made, to catch repeats
+        // 4. The loop: ask the model; run the tools it calls; give it the results; ask again.
+        //    No tool call means a final answer. Six rounds at most.
+        for (let step = 1; step <= 6; step++) {
+          $('status').textContent = `Step ${step}: the model is thinking`;
+          const reply = await engine.chat.completions.create({ messages, temperature: 0, extra_body: { enable_thinking: false } });
+          const text = reply.choices[0].message.content.replace(/<think>[\s\S]*?<\/think>\s*/, '');
+          messages.push({ role: 'assistant', content: text });
+          const calls = [...text.matchAll(/<tool_call>\s*([\s\S]*?)\s*(<\/tool_call>|$)/g)];
+          if (calls.length === 0) {
+            show(`Answer: ${text.trim()}`); // textContent: model output is untrusted
+            $('status').textContent = `Done in ${step} steps.`;
+            return;
+          }
+          const results = [];
+          for (const [, json] of calls) {
+            let result;
+            try {
+              const call = JSON.parse(json);
+              show(`Calls ${call.name}(${JSON.stringify(call.arguments ?? {})})`);
+              // Small models often repeat a call that already worked. Saying so in the result
+              // usually makes them move on to the next step or answer.
+              const key = JSON.stringify([call.name, call.arguments ?? {}]);
+              if (done.has(key)) result = { name: call.name, error: 'You already made this call; its result is above. Call a different function, or answer the user now.' };
+              else result = { name: call.name, content: await tools[call.name].run(call.arguments ?? {}) };
+              done.add(key);
+            } catch (error) {
+              result = { error: `The call failed: ${error.message}` }; // the model sees the mistake and can try again
+            }
+            show(`Result: ${JSON.stringify(result)}`);
+            results.push(`<tool_response>\n${JSON.stringify(result)}\n</tool_response>`);
+          }
+          messages.push({ role: 'user', content: results.join('\n') });
+        }
+        $('status').textContent = 'Stopped after 6 steps without an answer.';
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Translation in one HTML file: Opus-MT (English to German, CC-BY-4.0) through Transformers.js, and
+  the browser's own translator where it exists (Chrome and Edge on desktop). About 70 lines, no
+  build tools. It is the shortest version of the Translate page, which also asks a small language
+  model and translates back. Transformers.js comes from the jsDelivr CDN and downloads the model
+  (about 110 MB) from Hugging Face into the browser cache. Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Translate in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      textarea { width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h1>Translate in one file</h1>
+    <p id="status">Loading the model</p>
+    <textarea id="text" rows="4" aria-label="English text">The museum opens at ten. Please leave your coat and large bags in the cloakroom.</textarea>
+    <p><button id="go" disabled>Translate to German</button></p>
+    <h2>Opus-MT</h2>
+    <p id="opus"></p>
+    <h2>The browser's translator</h2>
+    <p id="browser">Not in this browser.</p>
+    <script type="module">
+      import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+      const status = document.getElementById('status');
+      const button = document.getElementById('go');
+
+      // 1. Opus-MT is an encoder, which reads the whole sentence, and a decoder, which writes the
+      //    translation one token at a time. 8-bit weights are a quarter of the full size.
+      const translator = await pipeline('translation', 'Xenova/opus-mt-en-de', {
+        dtype: 'q8',
+        progress_callback: (p) => p.status === 'progress' && (status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`),
+      });
+      status.textContent = 'Ready.';
+      button.disabled = false;
+
+      button.addEventListener('click', async () => {
+        const text = document.getElementById('text').value;
+
+        // 2. Our model, timed.
+        let started = performance.now();
+        const [result] = await translator(text, { max_new_tokens: 512 });
+        document.getElementById('opus').textContent = `${result.translation_text} (${Math.round(performance.now() - started)} ms)`;
+
+        // 3. The browser's model, if it has one. It downloads a language pack on the first use, so
+        //    create() must follow a click, like this one.
+        if (!('Translator' in self)) return;
+        const output = document.getElementById('browser');
+        output.textContent = 'Waiting for the browser';
+        const languages = { sourceLanguage: 'en', targetLanguage: 'de' };
+        if ((await Translator.availability(languages)) === 'unavailable') return (output.textContent = 'This browser cannot translate English to German.');
+        started = performance.now();
+        const browser = await Translator.create({
+          ...languages,
+          monitor: (m) => m.addEventListener('downloadprogress', (e) => (output.textContent = `Downloading the language pack: ${Math.round(e.loaded * 100)}%`)),
+        });
+        output.textContent = `${await browser.translate(text)} (${Math.round(performance.now() - started)} ms)`;
+        browser.destroy();
+      });
+    </script>
+  </body>
+</html>

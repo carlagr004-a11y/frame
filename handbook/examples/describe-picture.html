@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Describe a picture in one HTML file: Florence-2 base (Microsoft, MIT) through Transformers.js.
+  About 70 lines, no build tools. It is the shortest version of the Describe page, which also runs
+  SmolVLM and helps write alt text. Transformers.js comes from the jsDelivr CDN and downloads the
+  model (about 250 MB) from Hugging Face into the browser cache. It runs on the graphics card with
+  WebGPU, or on the processor without it. Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Describe in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      img { max-width: 100%; display: block; margin-block: 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Describe in one file</h1>
+    <p id="status">Loading the model</p>
+    <label>Length
+      <select id="task">
+        <option value="&lt;CAPTION&gt;">One line</option>
+        <option value="&lt;DETAILED_CAPTION&gt;">A few lines</option>
+        <option value="&lt;MORE_DETAILED_CAPTION&gt;">A paragraph</option>
+      </select>
+    </label>
+    <label>Picture <input type="file" id="file" accept="image/*" /></label>
+    <img id="picture" src="./assets/coffee.jpg" alt="" />
+    <p id="result"></p>
+    <script type="module">
+      import { AutoProcessor, AutoModelForImageTextToText, RawImage } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+      const status = document.getElementById('status');
+      const id = 'onnx-community/Florence-2-base-ft';
+
+      // 1. The model is several files, each in its own precision. On the graphics card 16-bit and
+      //    4-bit files are fast; on the processor 8-bit files are the safe choice.
+      const device = navigator.gpu && (await navigator.gpu.requestAdapter()) ? 'webgpu' : 'wasm';
+      const dtype = device === 'webgpu' ? { embed_tokens: 'fp16', vision_encoder: 'fp16', encoder_model: 'q4', decoder_model_merged: 'q4' } : 'q8';
+      const progress_callback = (p) => p.status === 'progress' && (status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`);
+      const [processor, model] = await Promise.all([
+        AutoProcessor.from_pretrained(id, { progress_callback }),
+        AutoModelForImageTextToText.from_pretrained(id, { dtype, device, progress_callback }),
+      ]);
+
+      // 2. Florence-2 was trained on fixed tasks, each named by a token such as <CAPTION>. The
+      //    picture becomes numbers in the vision encoder; the decoder writes text one token at a time.
+      async function describe() {
+        status.textContent = `Describing on ${device === 'webgpu' ? 'the graphics card' : 'the processor'}`;
+        const task = document.getElementById('task').value;
+        const image = await RawImage.fromURL(document.getElementById('picture').src);
+        const started = performance.now();
+        const inputs = await processor(image, task);
+        const ids = await model.generate({ ...inputs, max_new_tokens: 160, num_beams: 3, do_sample: false });
+        const raw = processor.batch_decode(ids, { skip_special_tokens: false })[0];
+        const text = processor.post_process_generation(raw, task, [image.width, image.height])[task];
+        document.getElementById('result').textContent = text.trim(); // textContent: model output is untrusted
+        status.textContent = `Done in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+      }
+
+      // 3. A new picture or a new length starts a new description.
+      document.getElementById('file').addEventListener('change', (event) => {
+        document.getElementById('picture').src = URL.createObjectURL(event.target.files[0]);
+      });
+      document.getElementById('picture').addEventListener('load', describe);
+      document.getElementById('task').addEventListener('change', describe);
+      if (document.getElementById('picture').complete) describe(); // already loaded: no load event will come
+    </script>
+  </body>
+</html>

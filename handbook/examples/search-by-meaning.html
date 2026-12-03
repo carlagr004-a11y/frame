@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Search by meaning in one HTML file: all-MiniLM-L6-v2 turns each text into 384 numbers, and texts
+  with a similar meaning get similar numbers. About 70 lines, no build tools. It is the shortest
+  version of the Meaning map, which also draws the texts on a map. Transformers.js comes from the
+  jsDelivr CDN and downloads the model (about 23 MB) from Hugging Face into the browser cache.
+  Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meaning in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      li { margin-block: 0.4rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Meaning in one file</h1>
+    <p id="status">Loading the model</p>
+    <label>Search <input id="query" size="40" value="clothes for cold weather" /></label>
+    <ol id="results"></ol>
+    <script type="module">
+      import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+      const status = document.getElementById('status');
+
+      // 1. The texts to search. None of them shares a word with the search above.
+      const texts = [
+        'A wool coat with a fur collar, sewn in Vienna around 1910.',
+        'A silver teapot with a wooden handle, made for a hotel.',
+        'A bronze statue of a horse and rider.',
+        'Leather gloves lined with rabbit hair.',
+        'A painted map of the river and its bridges.',
+        'A clay oven for baking bread in a farmhouse kitchen.',
+      ];
+
+      // 2. Download the model (the first time only) and show how far each file is.
+      const embed = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+        dtype: 'q8',
+        progress_callback: (p) => p.status === 'progress' && (status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`),
+      });
+
+      // 3. Text to vector: one list of 384 numbers per word piece, averaged ("mean pooling") and
+      //    scaled to length 1, so the dot product of two vectors is their cosine similarity.
+      const vectors = async (list) => (await embed(list, { pooling: 'mean', normalize: true })).tolist();
+      const textVectors = await vectors(texts);
+      status.textContent = 'Ready. Type a search.';
+
+      // 4. Rank the texts by how close their vectors are to the search's vector.
+      async function search() {
+        const [query] = await vectors([document.getElementById('query').value]);
+        const scored = texts.map((text, i) => ({ text, score: textVectors[i].reduce((sum, x, j) => sum + x * query[j], 0) }));
+        const list = document.getElementById('results');
+        list.replaceChildren(...scored.sort((a, b) => b.score - a.score).map(({ text, score }) => {
+          const item = document.createElement('li');
+          item.textContent = `${score.toFixed(2)}  ${text}`;
+          return item;
+        }));
+      }
+      document.getElementById('query').addEventListener('input', search);
+      search();
+    </script>
+  </body>
+</html>

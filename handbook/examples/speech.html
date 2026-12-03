@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Speech in and out in one HTML file: Whisper (OpenAI, MIT) turns a recording into text with
+  Transformers.js, and the browser's own voices read the text back. About 80 lines, no build tools.
+  It is the shortest version of the Voice page, which also speaks with Kokoro. Transformers.js comes
+  from the jsDelivr CDN and downloads Whisper base (about 80 MB) from Hugging Face into the browser
+  cache. Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Voice in one file</h1>
+    <p id="status">Loading the model</p>
+    <p>
+      <button id="sample" disabled>Transcribe the sample</button>
+      <button id="record" disabled>Record</button>
+      <label>or a sound file <input type="file" id="file" accept="audio/*" disabled /></label>
+    </p>
+    <p id="text"></p>
+    <p><button id="speak" disabled>Read it aloud</button></p>
+    <script type="module">
+      import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+      const status = document.getElementById('status');
+      const output = document.getElementById('text');
+
+      // 1. Whisper hears 30-second windows of sound, turns each into a picture of frequencies over
+      //    time (a log-Mel spectrogram), and writes the text with a decoder.
+      const transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
+        dtype: 'q8',
+        progress_callback: (p) => p.status === 'progress' && (status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`),
+      });
+      status.textContent = 'Ready.';
+      for (const id of ['sample', 'record', 'file']) document.getElementById(id).disabled = false;
+
+      // 2. Any sound file to what Whisper expects: one channel, 16,000 samples per second.
+      //    An AudioContext at that rate converts while it decodes.
+      async function transcribe(blob) {
+        status.textContent = 'Listening';
+        const audio = await new AudioContext({ sampleRate: 16000 }).decodeAudioData(await blob.arrayBuffer());
+        const started = performance.now();
+        const result = await transcriber(audio.getChannelData(0), { language: 'en', chunk_length_s: 30 });
+        output.textContent = result.text.trim(); // textContent: model output is untrusted
+        status.textContent = `Done in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+        document.getElementById('speak').disabled = false;
+      }
+
+      document.getElementById('sample').addEventListener('click', async () => transcribe(await (await fetch('./assets/speech-1961.wav')).blob()));
+      document.getElementById('file').addEventListener('change', (event) => transcribe(event.target.files[0]));
+
+      // 3. Recording: the microphone's sound collects in pieces until the second click.
+      let recorder = null;
+      document.getElementById('record').addEventListener('click', async (event) => {
+        if (recorder) return recorder.stop();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const pieces = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (e) => pieces.push(e.data);
+        recorder.onstop = () => {
+          stream.getTracks().forEach((track) => track.stop());
+          recorder = null;
+          event.target.textContent = 'Record';
+          transcribe(new Blob(pieces));
+        };
+        recorder.start();
+        event.target.textContent = 'Stop';
+      });
+
+      // 4. Speech out with the voices the operating system already has: nothing to download.
+      document.getElementById('speak').addEventListener('click', () => speechSynthesis.speak(new SpeechSynthesisUtterance(output.textContent)));
+    </script>
+  </body>
+</html>

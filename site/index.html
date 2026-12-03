@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test page</title>
+  <style>
+    /* No design on purpose. Your project's look comes from your own ideas (handbook/design.md). */
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 1rem auto; padding: 0 1rem; line-height: 1.5; }
+    [hidden] { display: none !important; }
+  </style>
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <h1>Test page</h1>
+  <p>
+    If you can read this at your GitHub Pages address, publishing works. This page checks what this
+    device can run and tries one small AI model. Replace it with your own project when you are ready.
+  </p>
+
+  <h2>This device</h2>
+  <ul id="device">
+    <li>Checking...</li>
+  </ul>
+
+  <h2>A small model</h2>
+  <p>
+    all-MiniLM-L6-v2 (Apache-2.0, about 23 MB) turns sentences into numbers and measures how close their
+    meanings are. It downloads once, after the click, and runs in a separate thread (a Web Worker).
+  </p>
+  <p><label>First sentence <input id="first" size="40" value="A warm coat for the winter"></label></p>
+  <p><label>Second sentence <input id="second" size="40" value="Clothes for cold weather"></label></p>
+  <p><button id="run" type="button">Download the model and compare</button></p>
+  <progress id="progress" max="1" hidden></progress>
+  <p id="status" role="status" aria-live="polite"></p>
+</body>
+</html>

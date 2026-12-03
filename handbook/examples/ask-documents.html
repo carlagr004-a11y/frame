@@ -1,0 +1,92 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Answers from your own documents (retrieval-augmented generation) in one HTML file. About 90
+  lines, no build tools. It is the shortest version of the RAG page, which can also find passages
+  with an embedding model and answers each question twice. Finding passages needs no model: it
+  counts shared words. The answer comes from Qwen3.5 0.8B (about 1.6 GB) with WebLLM from the
+  jsDelivr CDN; it needs WebGPU (Chrome, Edge, Safari 26) and downloads on the first answer.
+  Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RAG in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      textarea { width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h1>RAG in one file</h1>
+    <label for="documents">Documents, one paragraph each</label>
+    <textarea id="documents" rows="9">The town museum moved to the old tram depot in March 2026. The new building has three floors and a cafe on the roof.
+
+Opening hours: Tuesday to Sunday from 10 to 18, Thursday until 21. The museum is closed on Mondays.
+
+Entry costs 9 euros. Children under 16 and students enter for free. On the first Sunday of each month everybody enters for free.
+
+The collection holds 4,200 objects, most of them tools and photographs from the town's textile factories.
+
+The workshop room on the second floor can be booked by school classes for 40 euros a morning.</textarea>
+    <form id="form"><input id="question" size="40" aria-label="Question" value="Are students free on Mondays?" /> <button>Find passages</button></form>
+    <ol id="passages"></ol>
+    <p><button id="answer" disabled>Answer from these passages</button></p>
+    <p id="status"></p>
+    <p id="reply"></p>
+    <script type="module">
+      const status = document.getElementById('status');
+      let found = [];
+      let engine = null;
+
+      // 1. A text to a "bag of words": how often each word of three letters or more appears.
+      const words = (text) => {
+        const counts = new Map();
+        for (const word of text.toLowerCase().match(/\p{L}{3,}/gu) ?? []) counts.set(word, (counts.get(word) ?? 0) + 1);
+        return counts;
+      };
+
+      // 2. How alike two bags are: the cosine of the angle between them (1 = same words, 0 = none shared).
+      const cosine = (a, b) => {
+        let dot = 0;
+        for (const [word, n] of a) dot += n * (b.get(word) ?? 0);
+        const length = (m) => Math.sqrt([...m.values()].reduce((sum, n) => sum + n * n, 0));
+        return dot / (length(a) * length(b) || 1);
+      };
+
+      // 3. Split the documents into chunks (here: paragraphs) and keep the two closest to the question.
+      document.getElementById('form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const question = words(document.getElementById('question').value);
+        const chunks = document.getElementById('documents').value.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+        found = chunks.map((text) => ({ text, score: cosine(question, words(text)) })).sort((a, b) => b.score - a.score).slice(0, 2);
+        document.getElementById('passages').replaceChildren(...found.map(({ text, score }) => Object.assign(document.createElement('li'), { textContent: `${score.toFixed(2)}  ${text}` })));
+        document.getElementById('answer').disabled = false;
+      });
+
+      // 4. The passages go into the prompt with an instruction to answer from them only. The model
+      //    still writes the answer itself; the passages give it facts it would otherwise guess. A
+      //    model this small can still miss one of them: on 2026-11-24 Qwen3 0.6B answered "yes" and
+      //    overlooked that the museum is closed on Mondays.
+      document.getElementById('answer').addEventListener('click', async () => {
+        if (!engine) {
+          const { CreateMLCEngine } = await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+          engine = await CreateMLCEngine('Qwen3.5-0.8B-q4f16_1-MLC', { initProgressCallback: (r) => (status.textContent = r.text) });
+        }
+        status.textContent = 'Answering';
+        const passages = found.map((p, i) => `[${i + 1}] ${p.text}`).join('\n\n');
+        const messages = [
+          { role: 'system', content: `Answer the question from these passages only. If they do not say, answer that you do not know.\n\n${passages}` },
+          { role: 'user', content: document.getElementById('question').value },
+        ];
+        let text = '';
+        for await (const chunk of await engine.chat.completions.create({ messages, stream: true, temperature: 0, extra_body: { enable_thinking: false } })) {
+          text += chunk.choices[0]?.delta?.content ?? '';
+          document.getElementById('reply').textContent = text.replace(/<think>[\s\S]*?<\/think>\s*/, ''); // textContent: untrusted
+        }
+        status.textContent = 'Done.';
+      });
+    </script>
+  </body>
+</html>

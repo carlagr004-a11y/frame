@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  An agent in one HTML file: a language model that can call two tools, with the loop written out.
+  About 90 lines, no build tools. AI Showcase's Agent page has more tools,
+  asks before each call and draws a timeline. The model (Qwen3.5 2B, about 2.2 GB) runs with WebLLM
+  from the jsDelivr CDN and needs WebGPU (Chrome, Edge, Safari 26); it downloads on the first
+  question.   Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      #log p { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Agent in one file</h1>
+    <form id="form"><input id="question" size="40" aria-label="Question" value="How many days are left until 1 January 2027?" /> <button>Ask</button></form>
+    <p id="status">The model downloads on the first question.</p>
+    <div id="log"></div>
+    <script type="module">
+      const status = document.getElementById('status');
+      const show = (text) => document.getElementById('log').append(Object.assign(document.createElement('p'), { textContent: text }));
+      let engine = null;
+
+      // 1. The tools: a name, a description the model reads, its arguments, and the code that runs.
+      //    Small models guess dates and chain tools badly, so days_until reads today's date itself
+      //    (with days_between(today(), date), Qwen3 1.7B made up the first date in our tests).
+      const today = () => new Date().toISOString().slice(0, 10);
+      const tools = {
+        today: { description: "Today's date as YYYY-MM-DD.", parameters: {}, run: today },
+        days_until: {
+          description: 'The number of days from today until a date (YYYY-MM-DD).',
+          parameters: { type: 'object', properties: { date: { type: 'string' } }, required: ['date'] },
+          run: ({ date }) => Math.round((Date.parse(date) - Date.parse(today())) / 86_400_000),
+        },
+      };
+
+      // 2. The system prompt lists the tools and how to call them. This is the "Hermes" format that
+      //    Qwen and many other open models were trained on.
+      const signatures = Object.entries(tools).map(([name, t]) => JSON.stringify({ type: 'function', function: { name, description: t.description, parameters: t.parameters } }));
+      const system = `You can call functions. Their signatures are inside <tools></tools>:
+<tools>
+${signatures.join('\n')}
+</tools>
+To call a function, reply with only this:
+<tool_call>
+{"name": "function_name", "arguments": {"argument": "value"}}
+</tool_call>
+The result comes back inside <tool_response></tool_response>. When you know enough, answer in plain sentences. Never invent a result.`;
+
+      document.getElementById('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!engine) {
+          const { CreateMLCEngine } = await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+          engine = await CreateMLCEngine('Qwen3.5-2B-q4f16_1-MLC', { initProgressCallback: (r) => (status.textContent = r.text) });
+        }
+        const messages = [{ role: 'system', content: system }, { role: 'user', content: document.getElementById('question').value }];
+
+        // 3. The loop: ask the model; if it calls tools, run them, add the results and ask again.
+        //    No tool call means a final answer. Six rounds at most, so a confused model cannot loop forever.
+        for (let step = 1; step <= 6; step++) {
+          status.textContent = `Step ${step}: the model is thinking`;
+          const reply = await engine.chat.completions.create({ messages, temperature: 0, extra_body: { enable_thinking: false } });
+          const text = reply.choices[0].message.content.replace(/<think>[\s\S]*?<\/think>\s*/, '');
+          messages.push({ role: 'assistant', content: text });
+          const calls = [...text.matchAll(/<tool_call>\s*([\s\S]*?)\s*(<\/tool_call>|$)/g)];
+          if (calls.length === 0) {
+            show(`Answer: ${text.trim()}`); // textContent: model output is untrusted
+            status.textContent = `Done in ${step} steps.`;
+            return;
+          }
+          const results = [];
+          for (const [, json] of calls) {
+            let result;
+            try {
+              const call = JSON.parse(json);
+              show(`Calls ${call.name}(${JSON.stringify(call.arguments ?? {})})`);
+              result = { name: call.name, content: tools[call.name].run(call.arguments ?? {}) };
+            } catch (error) {
+              result = { error: `The call failed: ${error.message}` }; // the model sees its mistake and can try again
+            }
+            show(`Result: ${JSON.stringify(result)}`);
+            results.push(`<tool_response>\n${JSON.stringify(result)}\n</tool_response>`);
+          }
+          messages.push({ role: 'user', content: results.join('\n') });
+        }
+        status.textContent = 'Stopped after 6 steps without an answer.';
+      });
+    </script>
+  </body>
+</html>

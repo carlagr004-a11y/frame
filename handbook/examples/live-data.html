@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Live data in a model's prompt, in one HTML file. The page asks the World Bank's open API for
+  education spending (CC BY 4.0), shows the request and the numbers, and a small model answers a
+  question twice: without the numbers and with them in its prompt. About 80 lines, no build tools.
+  It is the shortest version of the Live data page, which also reads Eurostat and OECD data, draws a
+  chart and falls back to a saved copy. The model (Qwen3.5 0.8B, about 1.6 GB) runs with WebLLM from
+  the jsDelivr CDN and needs WebGPU (Chrome, Edge, Safari 26); it downloads on the first question.
+  Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live data in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      code { overflow-wrap: anywhere; }
+      td, th { padding-inline: 0.5rem; text-align: left; }
+    </style>
+  </head>
+  <body>
+    <h1>Live data in one file</h1>
+    <p>Request: <code id="url"></code></p>
+    <p id="status">Fetching</p>
+    <table><thead><tr><th>Country</th><th>Year</th><th>Percent of GDP</th></tr></thead><tbody id="rows"></tbody></table>
+    <form id="form"><input id="question" size="40" aria-label="Question" value="Which of these countries spent the largest share of its GDP on education?" /> <button>Ask twice</button></form>
+    <h2>Without the data</h2>
+    <p id="without"></p>
+    <h2>With the data</h2>
+    <p id="with"></p>
+    <script type="module">
+      const status = document.getElementById('status');
+      let engine = null;
+
+      // 1. The request. The World Bank answers in JSON and allows requests from any web page.
+      const url = 'https://api.worldbank.org/v2/country/DEU;FRA;ITA;NLD;POL;SWE/indicator/SE.XPD.TOTL.GD.ZS?format=json&date=2012:2023&per_page=500';
+      document.getElementById('url').textContent = url;
+      const [, records] = await (await fetch(url)).json(); // [information about the pages, the values]
+
+      // 2. Keep the latest year with a value for each country. Records without a value are null.
+      const latest = new Map();
+      for (const r of records) {
+        if (r.value !== null && !(latest.get(r.country.value)?.year > r.date)) latest.set(r.country.value, { year: r.date, value: r.value });
+      }
+      const table = [...latest].sort((a, b) => b[1].value - a[1].value);
+      document.getElementById('rows').replaceChildren(...table.map(([country, { year, value }]) => {
+        const row = document.createElement('tr');
+        for (const cell of [country, year, value.toFixed(1)]) row.append(Object.assign(document.createElement('td'), { textContent: cell }));
+        return row;
+      }));
+      status.textContent = `Fetched ${records.length} records from api.worldbank.org.`;
+
+      // 3. The same question twice. The second prompt carries the numbers as plain lines of text.
+      async function ask(system, output) {
+        const messages = [{ role: 'system', content: system }, { role: 'user', content: document.getElementById('question').value }];
+        let text = '';
+        for await (const chunk of await engine.chat.completions.create({ messages, stream: true, temperature: 0, extra_body: { enable_thinking: false } })) {
+          text += chunk.choices[0]?.delta?.content ?? '';
+          output.textContent = text.replace(/<think>[\s\S]*?<\/think>\s*/, ''); // textContent: untrusted
+        }
+      }
+
+      document.getElementById('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!engine) {
+          const { CreateMLCEngine } = await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+          engine = await CreateMLCEngine('Qwen3.5-0.8B-q4f16_1-MLC', { initProgressCallback: (r) => (status.textContent = r.text) });
+        }
+        const lines = table.map(([country, { year, value }]) => `${country}, ${year}: ${value.toFixed(1)} percent of GDP`).join('\n');
+        status.textContent = 'Answering without the data';
+        await ask('Answer briefly.', document.getElementById('without'));
+        status.textContent = 'Answering with the data';
+        await ask(`Answer briefly, from this data only. Source: World Bank, government spending on education.\n${lines}`, document.getElementById('with'));
+        status.textContent = 'Done.';
+      });
+    </script>
+  </body>
+</html>

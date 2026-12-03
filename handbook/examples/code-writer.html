@@ -1,0 +1,70 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  A model writes a web page, and the page runs it safely, in one HTML file. About 70 lines, no build
+  tools. The model (Qwen3.5 2B, about 2.2 GB) runs with WebLLM from the
+  jsDelivr CDN and needs WebGPU (Chrome, Edge, Safari 26); it downloads on the first click. The
+  sandboxed preview works without it: write or paste HTML into the box and press Run.
+  Open it with `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      textarea, iframe { width: 100%; box-sizing: border-box; }
+      iframe { height: 20rem; border: 1px solid; }
+    </style>
+  </head>
+  <body>
+    <h1>Code in one file</h1>
+    <form id="form"><input id="request" size="40" aria-label="What to make" value="A button that counts its clicks" /> <button>Write it</button></form>
+    <p id="status">The model downloads on the first request.</p>
+    <textarea id="code" rows="10" aria-label="Code" spellcheck="false"></textarea>
+    <p><button id="run">Run</button></p>
+    <iframe id="preview" title="Preview of the code"></iframe>
+    <script type="module">
+      const status = document.getElementById('status');
+      const code = document.getElementById('code');
+      let engine = null;
+
+      // 1. The safe preview. sandbox="allow-scripts" without "allow-same-origin" runs the code in an
+      //    origin of its own, so it cannot read this site's storage, cookies or page. The
+      //    Content-Security-Policy also blocks every network request, so it cannot send data away.
+      const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:";
+      function run() {
+        const frame = document.getElementById('preview');
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">${code.value}`;
+      }
+      document.getElementById('run').addEventListener('click', run);
+
+      // 2. Ask the model for one HTML file and stream its answer into the box.
+      document.getElementById('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!engine) {
+          const { CreateMLCEngine } = await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+          engine = await CreateMLCEngine('Qwen3.5-2B-q4f16_1-MLC', { initProgressCallback: (r) => (status.textContent = r.text) });
+        }
+        status.textContent = 'Writing';
+        const messages = [
+          { role: 'system', content: 'You write small web pages. Answer with one complete HTML file in a ```html code block: HTML, CSS and JavaScript in the same file, no files from the internet.' },
+          { role: 'user', content: document.getElementById('request').value },
+        ];
+        let text = '';
+        for await (const chunk of await engine.chat.completions.create({ messages, stream: true, temperature: 0.2, extra_body: { enable_thinking: false } })) {
+          text += chunk.choices[0]?.delta?.content ?? '';
+          code.value = text;
+        }
+
+        // 3. Keep only the code: the part between the first ``` fence and the next one.
+        const block = text.match(/```(?:html)?\s*\n([\s\S]*?)(```|$)/);
+        code.value = block ? block[1].trim() : text;
+        status.textContent = 'Done. Change the code if you like, then run it again.';
+        run();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+# Roadmap
+
+Tick an item only when it works and was checked. Add new items as they come up; later ideas go under
+"Later".
+
+## Milestone 1: the publishing path works
+
+- [x] Interview completed; decisions recorded in `wiki/project.md`
+- [x] Design references and words recorded
+- [x] Project moved to `C:\projects\frame` (short path, no `#`)
+- [x] Node.js present; Git and GitHub CLI installed
+- [ ] GitHub sign-in complete
+- [ ] `wiki/` initialized and first commit made
+- [ ] Test page runs locally with `node tools/serve.mjs`
+- [ ] `node tools/check-site.mjs` passes
+- [ ] GitHub Pages switched on; test page opens at the live address, also on a phone
+
+## Milestone 2: experiments preserved, specification written
+
+- [ ] Original notebook and private photos stored outside git (or in `training/data/`)
+- [ ] Cleaned code-only notebook committed to `training/`
+- [ ] `wiki/experiments/0001-colab-model-comparison.md` complete
+- [ ] Model licenses and versions recorded in `wiki/models.md`
+- [ ] Test-photo sources and permissions recorded in `wiki/datasets.md`
+- [ ] Specification: detection, subject ranking, tap correction, RoT math, score, tips
+- [ ] Score formula validated on paper against the five test photos
+
+## Milestone 3: first detection in the browser
+
+- [ ] YOLO26n exported to ONNX
+- [ ] Model under 50 MB added to `site/models/`
+- [ ] Prototype page and Web Worker run ONNX Runtime Web 1.31.1
+- [ ] Letterboxing, decoding and NMS adapted from `handbook/snippets/yolo.js`
+- [ ] Progress and WebGPU/WebAssembly mode shown
+- [ ] Boxes work on one photo on laptop and phone
+
+## Milestone 4: main subject and Rule of Thirds
+
+- [ ] Heuristic ported to JavaScript
+- [ ] Tap-to-correct for candidate selection and no-detection photos
+- [ ] Subject box/marker, grid, intersections, nearest point and line drawn
+- [ ] Normalized distance and score breakdown computed
+- [ ] All five test photos checked against the notebook table
+- [ ] Model confidence kept separate from composition quality
+
+## Milestone 5: report and design
+
+- [ ] Two or three design directions shown as phone and laptop screenshots
+- [ ] Chosen direction built with CSS custom properties
+- [ ] Result panel: annotated photo, score, breakdown, 3-4 tips, limits, credits
+- [ ] Public example gallery with own or openly licensed photos
+- [ ] 320 px, keyboard, contrast and reduced-motion checks
+
+## Milestone 6: test, document, publish
+
+- [ ] Tested on Chrome/Edge and phone, WebGPU and WebAssembly
+- [ ] At least ten photographs tried; failures recorded in `wiki/lessons.md`
+- [ ] `node tools/check-site.mjs` passes; console clean
+- [ ] README, AGPL-3.0 LICENSE, model/dataset credits, limits
+- [ ] Live site opened on phone; Actions run checked
+
+## Later
+
+- Architecture detection (OWLv2 in the browser, or a custom YOLO26n trained on architecture data).
+- Secondary subjects and relationships between them.
+- More composition checks: horizon level, visual balance, leading lines, headroom.
+- Camera capture; save/share the annotated result.
+- More languages; a larger user test with photography students.

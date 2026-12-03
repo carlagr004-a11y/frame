@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  Reading text in a picture in one HTML file, with Tesseract.js (Apache-2.0). About 50 lines, no
+  build tools. It is the shortest version of the OCR page, which also runs PaddleOCR and Florence-2
+  and compares them. Tesseract's code and
+  its English language data come from the jsDelivr CDN. Open it with
+  `node tools/serve.mjs handbook/examples`.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OCR in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      img { max-width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h1>OCR in one file</h1>
+    <p><input type="file" id="file" accept="image/*" aria-label="Picture with text" /> <span id="status">Loading Tesseract</span></p>
+    <img id="picture" alt="" />
+    <pre id="text"></pre>
+    <script type="module">
+      import Tesseract from 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.esm.min.js';
+
+      // 1. Start Tesseract in a worker with the English data. Tesseract runs as WebAssembly, so it
+      //    needs no graphics card. Other languages: 'kor', 'deu', 'eng+kor'.
+      const worker = await Tesseract.createWorker('eng', 1, {
+      });
+      const status = document.getElementById('status');
+      status.textContent = 'Ready. Choose a picture with text.';
+
+      document.getElementById('file').addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        document.getElementById('picture').src = URL.createObjectURL(file);
+        status.textContent = 'Reading';
+        // 2. Tesseract finds lines of text, then reads each line letter by letter.
+        const { data } = await worker.recognize(file);
+        // 3. Show the text and how sure Tesseract was (0 to 100). textContent: output is untrusted.
+        document.getElementById('text').textContent = data.text;
+        status.textContent = `Done. Confidence ${Math.round(data.confidence)}.`;
+      });
+    </script>
+  </body>
+</html>

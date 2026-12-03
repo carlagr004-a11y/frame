@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  Adapted from AI Showcase (miroleon.github.io/ai-showcase).
+  A chatbot in one HTML file, running in the browser with WebLLM. About 40 lines, no build tools.
+  Needs a browser with WebGPU (Chrome, Edge, Safari 26). The first run downloads the model
+  (Qwen3.5 0.8B, about 1.6 GB) into the browser cache; later runs start from the cache.
+  -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chat in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      #log p { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Chat in one file</h1>
+    <p id="status">Loading the model</p>
+    <div id="log"></div>
+    <form id="form"><input id="input" size="40" aria-label="Message" /> <button>Send</button></form>
+    <script type="module">
+      import { CreateMLCEngine } from 'https://esm.run/@mlc-ai/web-llm@0.2.89';
+
+      // 1. Download (first time only) and start a small model on the GPU.
+      const engine = await CreateMLCEngine('Qwen3.5-0.8B-q4f16_1-MLC', {
+        initProgressCallback: (report) => (document.getElementById('status').textContent = report.text),
+      });
+
+      // 2. The conversation: a system prompt, then user and assistant messages.
+      const messages = [{ role: 'system', content: 'You are a helpful assistant. Answer briefly.' }];
+
+      document.getElementById('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const input = document.getElementById('input');
+        messages.push({ role: 'user', content: input.value });
+        input.value = '';
+        const answer = document.createElement('p');
+        document.getElementById('log').append(answer);
+
+        // 3. Ask for the next message and show it piece by piece as it streams in.
+        const stream = await engine.chat.completions.create({ messages, stream: true, extra_body: { enable_thinking: false } });
+        let text = '';
+        for await (const chunk of stream) {
+          text += chunk.choices[0]?.delta?.content ?? '';
+          // Qwen3.5 may start with an empty <think></think> pair when thinking is off; hide it.
+          answer.textContent = text.replace(/<think>[\s\S]*?<\/think>\s*/, ''); // textContent: output is untrusted
+        }
+        messages.push({ role: 'assistant', content: text });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# Store text files with Unix line endings, so scripts behave the same on Windows, macOS and Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Never touch binary files.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.onnx binary
+*.gguf binary
+*.safetensors binary
+*.pt binary
+*.wasm binary
+*.zip binary

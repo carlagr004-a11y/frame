@@ -1,0 +1,113 @@
+<!doctype html>
+<!--
+  Your own YOLO26 model in one HTML file, with ONNX Runtime Web. Choose the best.onnx you exported
+  with nms=False (handbook/training/vision-yolo.md) and its classes.json, then a picture. Adapted from
+  the AI Showcase Vision Lab. Open it with `node tools/serve.mjs handbook/examples`.
+  For a finished site, put the model in site/models/ and load it by its address instead of a file
+  picker, and move the model into a worker (handbook/snippets/yolo.js has the same code as functions).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Detect objects in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 50rem; }
+      label { display: block; margin-block: 0.5rem; }
+      canvas { max-width: 100%; height: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>Detect objects in one file</h1>
+    <label>Model (.onnx) <input type="file" id="model" accept=".onnx" /></label>
+    <label>Class names (classes.json, optional) <input type="file" id="classes" accept=".json" /></label>
+    <label>Picture <input type="file" id="picture" accept="image/*" /></label>
+    <label>Threshold <input type="range" id="threshold" min="0.05" max="0.95" step="0.05" value="0.25" /> <output id="threshold-value">0.25</output></label>
+    <p id="status" role="status">Choose your model file first.</p>
+    <canvas id="canvas"></canvas>
+    <ul id="list"></ul>
+    <script type="module">
+      import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.bundle.min.mjs';
+      const $ = (id) => document.getElementById(id);
+      const SIZE = 640;
+      let session = null;
+      let names = [];
+      let picture = null;
+
+      // 1. The model: ONNX Runtime Web takes the file's bytes. WebGPU if the browser has it.
+      $('model').addEventListener('change', async (event) => {
+        $('status').textContent = 'Loading the model';
+        const bytes = new Uint8Array(await event.target.files[0].arrayBuffer());
+        const gpu = navigator.gpu && (await navigator.gpu.requestAdapter());
+        session = await ort.InferenceSession.create(bytes, { executionProviders: gpu ? ['webgpu', 'wasm'] : ['wasm'] });
+        $('status').textContent = `Model ready (${gpu ? 'graphics card' : 'processor'}). Output shape: ${session.outputNames.join(', ')}.`;
+        detect();
+      });
+
+      // 2. Class names: classes.json from the export is {"0": "name", ...}; a plain list works too.
+      $('classes').addEventListener('change', async (event) => {
+        const json = JSON.parse(await event.target.files[0].text());
+        names = Array.isArray(json) ? json : Array.isArray(json.names) ? json.names : Object.values(json.names ?? json);
+        detect();
+      });
+
+      $('picture').addEventListener('change', async (event) => {
+        picture = await createImageBitmap(event.target.files[0]);
+        detect();
+      });
+      $('threshold').addEventListener('input', () => {
+        $('threshold-value').textContent = $('threshold').value;
+        detect();
+      });
+
+      async function detect() {
+        if (!session || !picture) return;
+        // 3. Letterbox: fit the picture into 640 x 640 without stretching, with grey bars.
+        const scale = Math.min(SIZE / picture.width, SIZE / picture.height);
+        const padX = (SIZE - picture.width * scale) / 2;
+        const padY = (SIZE - picture.height * scale) / 2;
+        const square = new OffscreenCanvas(SIZE, SIZE).getContext('2d');
+        square.fillStyle = 'rgb(114 114 114)';
+        square.fillRect(0, 0, SIZE, SIZE);
+        square.drawImage(picture, padX, padY, picture.width * scale, picture.height * scale);
+        const rgba = square.getImageData(0, 0, SIZE, SIZE).data;
+        // 4. Pixels to a tensor: values 0 to 1, all red values, then green, then blue.
+        const input = new Float32Array(3 * SIZE * SIZE);
+        for (let i = 0; i < SIZE * SIZE; i++) {
+          input[i] = rgba[i * 4] / 255;
+          input[SIZE * SIZE + i] = rgba[i * 4 + 1] / 255;
+          input[2 * SIZE * SIZE + i] = rgba[i * 4 + 2] / 255;
+        }
+        const started = performance.now();
+        const result = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]) });
+        const out = result[session.outputNames[0]];
+        const [, rows, cols] = out.dims;
+        if (rows < cols) {
+          $('status').textContent = `This model has the classic head (${out.dims.join(' x ')}). Export it again with nms=False, or use decodeDetections() from handbook/snippets/yolo.js.`;
+          return;
+        }
+        // 5. Rows of x1, y1, x2, y2, score, class in 640 pixels; undo the letterbox, draw.
+        const canvas = $('canvas');
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(picture, 0, 0);
+        ctx.lineWidth = Math.max(2, picture.width / 300);
+        ctx.font = `${Math.max(14, picture.width / 50)}px system-ui`;
+        const items = [];
+        for (let r = 0; r < rows; r++) {
+          const [x1, y1, x2, y2, score, cls] = out.data.slice(r * cols, r * cols + 6);
+          if (score < Number($('threshold').value)) continue;
+          const [a, b, c, d] = [(x1 - padX) / scale, (y1 - padY) / scale, (x2 - padX) / scale, (y2 - padY) / scale];
+          const label = `${names[cls] ?? `class ${cls}`} ${Math.round(score * 100)}%`;
+          ctx.strokeStyle = ctx.fillStyle = `hsl(${(cls * 47) % 360} 90% 45%)`;
+          ctx.strokeRect(a, b, c - a, d - b);
+          ctx.fillText(label, a + 4, b - 6 > 12 ? b - 6 : b + 18);
+          items.push(Object.assign(document.createElement('li'), { textContent: label }));
+        }
+        $('list').replaceChildren(...items);
+        $('status').textContent = `${items.length} found in ${Math.round(performance.now() - started)} ms.`;
+      }
+    </script>
+  </body>
+</html>

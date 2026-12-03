@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  Sort pictures into your own categories in one HTML file, without training a model. SigLIP 2
+  (Google, Apache-2.0) turns each picture into 768 numbers (an embedding); a new picture gets the
+  category of its most similar examples. Adapted from AI Showcase's Teach page.
+  Transformers.js comes from the jsDelivr CDN and downloads the vision part of SigLIP 2 (about 95 MB at
+  8 bits, 190 MB at 16 bits) into the browser cache. Open it with
+  `node tools/serve.mjs handbook/examples`. More: handbook/training/classifiers.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sort pictures in one file</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+      label { display: block; margin-block: 0.5rem; }
+      img { max-width: 10rem; display: block; margin-block: 0.5rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Sort pictures in one file</h1>
+    <p id="status" role="status">Loading the model</p>
+    <label>Name of category A <input id="name-a" value="A" /></label>
+    <label>Examples of A <input type="file" id="a" accept="image/*" multiple /></label>
+    <label>Name of category B <input id="name-b" value="B" /></label>
+    <label>Examples of B <input type="file" id="b" accept="image/*" multiple /></label>
+    <label>Picture to sort <input type="file" id="query" accept="image/*" /></label>
+    <img id="preview" alt="" hidden />
+    <p id="answer"></p>
+    <script type="module">
+      import { AutoProcessor, SiglipVisionModel, RawImage } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+      const $ = (id) => document.getElementById(id);
+      const id = 'onnx-community/siglip2-base-patch16-224-ONNX';
+
+      // 1. Only the vision half of SigLIP 2 is needed to compare pictures with pictures.
+      const adapter = navigator.gpu && (await navigator.gpu.requestAdapter());
+      const device = adapter ? 'webgpu' : 'wasm';
+      const dtype = adapter ? (adapter.features.has('shader-f16') ? 'fp16' : 'fp32') : 'q8';
+      const progress_callback = (p) => p.status === 'progress' && ($('status').textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`);
+      const processor = await AutoProcessor.from_pretrained(id);
+      const vision = await SiglipVisionModel.from_pretrained(id, { device, dtype, progress_callback });
+      $('status').textContent = `Ready, on the ${device === 'webgpu' ? 'graphics card' : 'processor'}. Add a few examples of A and of B.`;
+
+      // 2. A picture to 768 numbers, scaled to length 1 so that a dot product is the cosine similarity.
+      async function embed(file) {
+        const image = await RawImage.fromBlob(file);
+        const { pooler_output } = await vision(await processor(image));
+        const v = pooler_output.data;
+        const length = Math.hypot(...v);
+        return Float32Array.from(v, (x) => x / length);
+      }
+      const similarity = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+
+      // 3. The examples: every picture's numbers, with its category.
+      const examples = [];
+      for (const key of ['a', 'b']) {
+        $(key).addEventListener('change', async (event) => {
+          $('status').textContent = 'Reading the examples';
+          for (const file of event.target.files) examples.push({ key, vector: await embed(file) });
+          const count = (k) => examples.filter((e) => e.key === k).length;
+          $('status').textContent = `Examples: ${count('a')} of ${$('name-a').value}, ${count('b')} of ${$('name-b').value}.`;
+        });
+      }
+
+      // 4. A new picture gets the category of the three most similar examples (they vote).
+      $('query').addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        $('preview').src = URL.createObjectURL(file);
+        $('preview').hidden = false;
+        if (examples.length === 0) return ($('answer').textContent = 'Add examples first.');
+        const query = await embed(file);
+        const nearest = examples.map((e) => ({ ...e, score: similarity(query, e.vector) })).sort((x, y) => y.score - x.score).slice(0, 3);
+        const votesA = nearest.filter((n) => n.key === 'a').length;
+        const winner = votesA * 2 > nearest.length ? 'a' : 'b';
+        $('answer').textContent = `Looks like ${$(`name-${winner}`).value}: ${nearest.map((n) => `${$(`name-${n.key}`).value} ${n.score.toFixed(2)}`).join(', ')}`;
+      });
+    </script>
+  </body>
+</html>

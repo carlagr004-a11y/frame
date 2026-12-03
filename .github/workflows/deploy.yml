@@ -1,0 +1,40 @@
+# Publishes the site/ folder on GitHub Pages after every push to main.
+# Needs Settings, Pages, Source: "GitHub Actions" in the repository (handbook/github-pages.md).
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits for the running one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The teacher's copy of the handbook is not a website; every student's copy publishes.
+    if: github.repository != 'miroleon/ai-project-handbook'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      # Stops here when the check finds an error, so a broken site is never published.
+      - run: node tools/check-site.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
