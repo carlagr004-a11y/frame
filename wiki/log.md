@@ -22,3 +22,19 @@ research, data, train, build, test, publish, fix, decision.
   website code has been changed yet.
 - Next: finish GitHub sign-in, run the test page locally, make the first commit, publish to GitHub
   Pages and test on a phone.
+
+## [2026-12-03] publish | Test page live on GitHub Pages
+
+- Signed in to GitHub CLI as `carlagr004-a11y` (device flow, keyring storage; no token in the
+  repository). Git author name is the GitHub username, email the private
+  `364443436+carlagr004-a11y@users.noreply.github.com`.
+- Made the first commit `4cb9cd8` (95 files, 0.7 MB) and created the public repository
+  https://github.com/carlagr004-a11y/frame. Nothing private was committed: the Colab notebook and the
+  test photographs stay outside the repository.
+- Set Pages to publish from GitHub Actions (`build_type: workflow`) before the first push. The
+  `Publish site` workflow ran in 20 seconds and succeeded.
+- Checked the live address https://carlagr004-a11y.github.io/frame/ in the browser: page loads, no
+  console errors. The test model downloaded 23.7 MB and reported similarity 0.65, computed on the
+  graphics card in 5.2 seconds. Only console noise was Chrome's warning that `powerPreference` is
+  ignored on Windows, which is harmless.
+- What is left in Milestone 1: open the live address on the student's phone.

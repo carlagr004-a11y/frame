@@ -1,6 +1,9 @@
 # Project
 
-Status: initialized 2026-12-03. Interview complete; Milestone 1 in progress.
+Status: initialized 2026-12-03. Interview complete; Milestone 1 nearly done (phone test left).
+
+Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
+Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)
 
 ## Idea
 

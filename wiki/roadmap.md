@@ -9,11 +9,13 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [x] Design references and words recorded
 - [x] Project moved to `C:\projects\frame` (short path, no `#`)
 - [x] Node.js present; Git and GitHub CLI installed
-- [ ] GitHub sign-in complete
-- [ ] `wiki/` initialized and first commit made
-- [ ] Test page runs locally with `node tools/serve.mjs`
-- [ ] `node tools/check-site.mjs` passes
-- [ ] GitHub Pages switched on; test page opens at the live address, also on a phone
+- [x] GitHub sign-in complete (account `carlagr004-a11y`)
+- [x] `wiki/` initialized and first commit made
+- [x] Test page runs locally with `node tools/serve.mjs`
+- [x] `node tools/check-site.mjs` passes
+- [x] GitHub Pages switched on; test page opens at
+  https://carlagr004-a11y.github.io/frame/ on the laptop, model runs
+- [ ] Test page opened on a phone
 
 ## Milestone 2: experiments preserved, specification written
 
