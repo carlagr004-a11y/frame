@@ -15,7 +15,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [x] `node tools/check-site.mjs` passes
 - [x] GitHub Pages switched on; test page opens at
   https://carlagr004-a11y.github.io/frame/ on the laptop, model runs
-- [ ] Test page opened on a phone
+- [x] Test page opened on a phone: model ran on the graphics card in 1235 ms
 
 ## Milestone 2: experiments preserved, specification written
 

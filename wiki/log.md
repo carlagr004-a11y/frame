@@ -38,3 +38,13 @@ research, data, train, build, test, publish, fix, decision.
   graphics card in 5.2 seconds. Only console noise was Chrome's warning that `powerPreference` is
   ignored on Windows, which is harmless.
 - What is left in Milestone 1: open the live address on the student's phone.
+
+## [2026-12-03] test | Milestone 1 complete: phone runs the test model on WebGPU
+
+- The student opened https://carlagr004-a11y.github.io/frame/ on their phone: "Similarity 0.65,
+  computed on the graphics card in 1235 ms."
+- This confirms three things at once: GitHub Pages serves the site on a phone, the 23.7 MB model
+  download works over a mobile connection, and WebGPU is available on that phone. FRAME can rely on
+  WebGPU with a WebAssembly fallback rather than assuming phones are slow.
+- Milestone 1 is complete. Next: Milestone 2, preserving the experiments and writing the
+  specification.
