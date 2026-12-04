@@ -127,9 +127,13 @@ export function decodeDetections(out, lb, { conf = 0.25, iou: iouThreshold = 0.7
   // End-to-end head (1, 300, 6 + extra): one row per object, no NMS needed.
   for (let r = 0; r < a; r++) {
     const o = r * b;
-    if (d[o + 4] < conf) continue;
+    const score = d[o + 4];
+    // NaN fails every comparison, so "score < conf" alone would accept empty rows. Reject
+    // anything that is not a finite probability, and any row with non-finite coordinates.
+    if (!Number.isFinite(score) || score < conf || score > 1) continue;
+    if (![d[o], d[o + 1], d[o + 2], d[o + 3]].every(Number.isFinite)) continue;
     /** @type {Detection} */
-    const det = { x1: d[o], y1: d[o + 1], x2: d[o + 2], y2: d[o + 3], score: d[o + 4], cls: d[o + 5], index: r };
+    const det = { x1: d[o], y1: d[o + 1], x2: d[o + 2], y2: d[o + 3], score, cls: d[o + 5], index: r };
     if (b === 57) {
       // Pose: 17 keypoints as x, y, visibility.
       det.keypoints = [];

@@ -14,6 +14,7 @@ const context = canvas.getContext('2d');
 let worker = null;
 let ready = false;
 let mode = '';
+let modelMb = 0;
 let workingBitmap = null;
 let jobId = 0;
 
@@ -33,7 +34,7 @@ loadButton.addEventListener('click', () => {
   progress.value = 0;
   say('Starting the model…');
 
-  worker = new Worker('./detect-worker.js', { type: 'module' });
+  worker = new Worker('./detect-worker.js?v=2', { type: 'module' });
   worker.addEventListener('message', onWorkerMessage);
   worker.addEventListener('error', (event) => fail(event.message || 'the worker did not start'));
   worker.postMessage({
@@ -55,15 +56,24 @@ function onWorkerMessage(event) {
   if (data.type === 'ready') {
     ready = true;
     mode = data.mode;
+    modelMb = data.mb;
     progress.hidden = true;
-    modeLine.textContent = `Model: YOLO26n, ${data.mb} MB, running on the ${mode}.`;
+    modeLine.textContent = `Model: YOLO26n, ${modelMb} MB, running on the ${mode}.`;
     loadButton.textContent = 'Model loaded';
     fileInput.disabled = false;
     say('Choose a photograph to analyse.');
     return;
   }
+  if (data.type === 'fallback') {
+    say(`${data.reason} This may take a few seconds.`);
+    return;
+  }
   if (data.type === 'detections') {
     if (data.jobId !== jobId) return; // a newer photograph is already on its way
+    if (data.mode && data.mode !== mode) {
+      mode = data.mode;
+      modeLine.textContent = `Model: YOLO26n, ${modelMb} MB, running on the ${mode}.`;
+    }
     drawBoxes(data.detections);
     showResults(data.detections);
     say(`${data.detections.length} ${data.detections.length === 1 ? 'object' : 'objects'} found in ${data.ms} ms on the ${mode}.`);

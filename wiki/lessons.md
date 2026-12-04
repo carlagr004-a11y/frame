@@ -23,6 +23,21 @@ Colab keeps every shown image inside the `.ipynb`. Five phone photos with plots 
 experiment into a file too large to commit and impossible to publish safely. Fix: keep the original
 private, commit a code-only copy with outputs cleared, and record the results as a table in the wiki.
 
+## "300 objects" on a phone because NaN passed every comparison
+
+The detector's end-to-end output always has 300 rows, one per possible object. Empty rows have a
+score of 0, so the code skipped them with `if (score < threshold) continue;`. On one phone's graphics
+card the half-precision model returned `NaN` ("not a number") instead of scores. Every comparison
+with `NaN` is false, so `NaN < 0.25` was false too, and all 300 rows were drawn as objects.
+
+Fix: require a real probability, `Number.isFinite(score) && score >= 0 && score <= 1`, before
+accepting a row. On top of that, the worker now checks the whole output, and if the graphics card
+produced nonsense it rebuilds the session on the processor and runs again, telling the visitor. A
+plausibility check catches finite but meaningless results (250 or more objects at 0.25 confidence).
+
+Lesson: when a value comes from a model or a device, test that it is a number before comparing it.
+`NaN` silently defeats every filter written as `value < limit`.
+
 ## A test page is worth publishing before the real work
 
 The first milestone published the handbook's test page and ran a small model on a phone. It found no

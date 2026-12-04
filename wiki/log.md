@@ -91,3 +91,21 @@ research, data, train, build, test, publish, fix, decision.
 - Known noise: ONNX Runtime prints `[W:onnxruntime]` messages about nodes assigned to the processor.
   They are warnings, not failures, and the session option hides them.
 - Next: open `detect.html` on the phone, then Milestone 4 (subject choice, correction, thirds grid).
+
+## [2026-12-04] fix | Phone drew 300 objects; NaN scores and processor fallback
+
+- The student tested `detect.html` on their phone with a llama photograph and saw 300 boxes around
+  things that do not exist. The number 300 is the model's row count: every empty row was accepted.
+- Cause: on that phone's graphics card the model returned `NaN` scores. `if (score < 0.25) continue`
+  cannot reject `NaN`, because every comparison with `NaN` is false.
+- Fixed `site/yolo.js`: a row is accepted only if the score is a finite number between 0 and 1 and
+  all four coordinates are finite. Checked in Node: all-NaN output gives 0 detections, a valid row
+  gives 1, a score of 1.5 is rejected.
+- Added a safety net in `site/detect-worker.js`: the worker inspects the whole output; if no finite
+  scores exist, or the graphics card returns 250+ objects (implausible at 0.25 confidence), it rebuilds
+  the session on the processor and runs the photograph again. The page reports the switch and updates
+  the mode line. The model bytes stay in the worker, so no second download.
+- Added `?v=2` to the page's script, worker and decoder addresses so a cached old version cannot be
+  mistaken for the fix.
+- Local check after the change: coffee photograph, 3 objects, no console errors.
+- Waiting for the student to retry the llama photograph on the phone and report the mode line.
