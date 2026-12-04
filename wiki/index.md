@@ -7,6 +7,7 @@ This project's own memory. The agent keeps it current; `AGENTS.md` describes how
 - [project.md](project.md): the idea, audience, inputs and outputs, devices, deadline
 - [design.md](design.md): the student's references, words, constraints and design decisions
 - [roadmap.md](roadmap.md): milestones with checkboxes, the record of progress
+- [specification.md](specification.md): detection, subject choice, thirds maths, score and tips for the core version
 - [log.md](log.md): dated entries of what happened in each session
 - [lessons.md](lessons.md): problems met and how they were solved, for other students
 
@@ -19,6 +20,7 @@ This project's own memory. The agent keeps it current; `AGENTS.md` describes how
 
 - [decisions/](decisions/): one note per choice someone might question later
 - [decisions/0001-detection-strategy.md](decisions/0001-detection-strategy.md): YOLO26n with tap-to-correct; architecture detection later
+- [decisions/0002-composition-score.md](decisions/0002-composition-score.md): placement 60, size 25, breathing room 15
 
 ## Experiments
 

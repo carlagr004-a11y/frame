@@ -1,0 +1,286 @@
+# FRAME core specification
+
+Status: draft for Milestones 3-5. Date: 2026-12-04.
+
+This page is the contract between the experiments and the website. If the code and this page disagree,
+one of them is wrong. It covers only the core version: one photograph, one main subject, the Rule of
+Thirds, a score with a breakdown, and short tips.
+
+## 1. In plain language
+
+FRAME shows a photograph, finds likely subjects, lets the visitor confirm or correct the choice,
+draws the Rule of Thirds grid, measures how far the subject sits from the nearest thirds
+intersection, and turns that and two other measurable things into a score out of 100. The score is a
+heuristic: a rule of thumb that describes measurable choices, not a judgement of whether a
+photograph is good.
+
+## 2. Words used below
+
+- **Bounding box**: the rectangle around a detected object, in pixels.
+- **Confidence**: the model's own certainty about a box, from 0 to 1. It says nothing about
+  composition.
+- **Intersection**: one of the four points where the thirds lines cross.
+- **Normalised distance**: a distance divided by the image diagonal, so a 12 MP photo and a phone
+  screenshot can be compared.
+- **Point mode**: the visitor tapped the subject and no box exists. Only placement can be measured.
+
+## 3. Input
+
+- One photograph: JPEG, PNG or WebP, up to 20 MB.
+- EXIF orientation is applied before anything else, so phone photos are not sideways.
+- The image is decoded once. A working copy is scaled so its long edge is at most 1280 px for
+  display and overlay; the model receives its own 640 px letterboxed copy.
+- The photograph never leaves the device. No upload, no analytics containing image data.
+- If the file cannot be decoded, the page says so and keeps the previous state.
+
+## 4. Detection
+
+- Model: YOLO26n exported to ONNX, run with ONNX Runtime Web 1.31.1 in a Web Worker.
+- Input: 640 × 640, letterboxed with grey 114, RGB, values 0-1.
+- Output: boxes in model coordinates, converted back to the working copy's coordinates.
+- Confidence threshold 0.25; non-maximum suppression with IoU 0.45; at most 20 boxes kept.
+- Runtime choice: WebGPU when available, WebAssembly otherwise. The page states which one is
+  running, because speed and battery differ.
+- The first use downloads the model (about 10 MB). The button states the size and license before
+  the download starts. Progress is shown in MB and percent.
+
+YOLO26n knows 80 everyday classes. It cannot detect buildings, arches, balconies, columns or
+facades. That is a known limit, not a bug, and the interface says so when nothing is found.
+
+## 5. Choosing the main subject
+
+The browser ports the ranking rule from the experiments. For every detected box:
+
+```text
+area_percent = box_area / image_area * 100
+distance_from_centre = sqrt((cx - 0.5)^2 + (cy - 0.5)^2)   # cx, cy normalised 0-1
+
+confidence_part = confidence
+size_part       = min(area_percent / 20, 1);  if area_percent > 70: size_part *= 0.35
+position_part   = max(0, 1 - distance_from_centre / 0.707)
+semantic_part   = 1.0  for subject classes
+                  0.5  for everything else
+
+ranking_score = 0.45*confidence_part + 0.20*size_part
+              + 0.15*position_part   + 0.20*semantic_part
+```
+
+Subject classes in the browser (COCO names): person; bicycle, car, motorcycle, airplane, bus,
+train, truck, boat; bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe. COCO has no
+sky, grass or wall classes, so the background penalty from the notebook does not apply in the
+browser.
+
+Rules:
+
+- The highest `ranking_score` is the proposed main subject.
+- `ranking_score` chooses a subject. It is never shown as a quality score and never added to the
+  composition score.
+- The three strongest candidates are offered as numbered boxes, 1 to 3. "Show all" reveals up to 10.
+- If there are no boxes, the page explains that the model found nothing it recognises and invites a
+  tap.
+
+## 6. Correction
+
+- Tapping a numbered box selects that candidate and recomputes everything.
+- Tapping elsewhere on the photograph sets the subject centre (point mode). No box is invented: a
+  made-up box would make the size and breathing-room measurements meaningless.
+- In point mode the page shows the grid, the subject point, the nearest intersection and the
+  distance. It shows the placement points but no total score, and says which two parts could not be
+  measured. A later version may let the visitor drag a rough box; if that is built, a drawn box is
+  labelled as the visitor's own estimate.
+- The correction is always available, not only when detection fails.
+
+## 7. Rule of Thirds geometry
+
+For an image of width `W` and height `H`, the four intersections are:
+
+```text
+top-left     (W/3,   H/3)
+top-right    (2W/3,  H/3)
+bottom-left  (W/3,   2H/3)
+bottom-right (2W/3,  2H/3)
+```
+
+For a subject box, the centre is `c = ((x1+x2)/2, (y1+y2)/2)`.
+
+```text
+nearest   = the intersection with the smallest distance to c
+d_pixels  = distance from c to nearest
+diagonal  = sqrt(W^2 + H^2)
+d         = d_pixels / diagonal
+```
+
+`d` is 0 on an intersection and about 0.167 when the subject is exactly centred. Values can reach
+about 0.31 for points far from every intersection. The number is a description, not a grade.
+
+The overlay draws: the two vertical and two horizontal thirds lines, the four intersections, the
+subject box (or point), a line from the subject centre to the nearest intersection, and the value of
+`d` to three decimals. The grid can be hidden without hiding the subject outline.
+
+## 8. The score
+
+Three parts, 60 + 25 + 15 = 100. Every part is computed from the confirmed subject box.
+
+### Placement, 60 points
+
+```text
+placement = 60 * max(0, 1 - (d / 0.30)^2)
+```
+
+- `d = 0` gives 60.
+- `d = 0.07` gives about 57.
+- `d = 0.11` gives about 52.
+- `d = 0.167` (centred) gives about 42.
+- `d >= 0.30` gives 0.
+
+The curve is flat near an intersection and falls faster farther away. It measures distance from the
+thirds points only; it does not know that a centred composition can be deliberate.
+
+### Subject size, 25 points
+
+Let `a` be the box area as a fraction of the frame (0-1).
+
+```text
+a < 0.08          -> 25 * a / 0.08        (small subjects lose points gradually)
+0.08 <= a <= 0.40 -> 25                    (a comfortable range, not a target)
+a > 0.40          -> 25 * (1 - a) / 0.60  (the subject crowds the frame)
+a >= 0.90         -> 12.5, marked "not judged"
+```
+
+A box covering 90% or more usually means the model outlined the whole scene, as happened with both
+buildings in the experiments. Marking it "not judged" is more honest than calling the photograph
+badly composed because of a model artefact.
+
+### Breathing room, 15 points
+
+Let `m` be the smallest distance from the subject box to any frame edge, as a fraction of the
+corresponding side:
+
+```text
+m = min(x1, 1 - x2, y1, 1 - y2)
+```
+
+```text
+a >= 0.90 -> 7.5, marked "not judged"
+otherwise -> 15 * min(m / 0.03, 1)
+```
+
+Three percent of the side is the point where the subject stops feeling pressed against the edge.
+Below that, points fall in proportion.
+
+### Total and labels
+
+```text
+total = round(placement + size + breathing)
+```
+
+| Total | What the page says |
+|---|---|
+| 80-100 | Many of the measurable choices work together. |
+| 60-79 | A clear subject, with room to refine one or two things. |
+| 40-59 | The subject and the frame disagree in a measurable way. |
+| 0-39 | The subject is hard to read in this frame. |
+
+Always shown next to the number: "This is a rule of thumb, not a verdict." The breakdown is always
+visible, with each part's points, so a visitor can disagree with a specific measurement instead of
+the whole score.
+
+### Point mode
+
+No total score is shown. The page shows placement points out of 60 and the sentence: "Size and
+breathing room need a subject outline; tap one of the detected boxes, or choose another photograph."
+
+## 9. Tips
+
+Three or four short sentences, chosen by rules, never generated by a language model. One must name a
+strength. At most one tip per problem. Order: strength, placement, size, edges, closing suggestion.
+
+| Condition | Tip |
+|---|---|
+| `placement >= 48` | "Your subject sits close to the {nearest} intersection — {d} of the diagonal away. That is the strongest part of this frame." |
+| `d > 0.10` | "The subject is between thirds points. Try moving it nearer {nearest}, or centre it deliberately and let symmetry do the work." |
+| `a < 0.05` | "The subject is small in the frame. Move closer or crop, so it is clearly the subject." |
+| `0.40 <= a < 0.90` | "The subject fills much of the frame. A little more space around it would show where it is." |
+| `a >= 0.90` | "The outline covers almost the whole photograph, so size and breathing room were not judged. Pick a smaller box if the subject is only part of the scene." |
+| `m < 0.03 and a < 0.90` | "The subject touches the edge. Leave a little space unless the crop is intentional." |
+| `total >= 80` | "Keep this framing. To experiment, try the same subject from one step to the left or right." |
+| no detections | "This model knows 80 everyday things: people, animals and common objects. It does not recognise buildings or architectural parts. Tap the subject to measure its placement." |
+| always | "A composition score is a rule of thumb. Your intention matters more than the number." |
+
+Tips use "try", "consider" and "could", never "you must" or "this is wrong". They never mention the
+model's confidence, which is not a measure of composition.
+
+## 10. Report layout
+
+1. The photograph with overlays, at the largest size that fits, never cropped by the layout.
+2. Score, label, and the heuristic sentence.
+3. Breakdown: placement, size, breathing room, each with points and a one-line reason.
+4. Measurement line: nearest intersection, `d` to three decimals, subject area as a percentage.
+5. Tips, three or four.
+6. "How this is measured" (expandable), credits and limits.
+
+On a phone the report stacks: photograph, score, breakdown, tips. On a laptop the photograph and the
+report sit side by side. The page works at 320 px wide and with a keyboard: every candidate box is a
+button with a text label such as "Candidate 2, person, 87 percent".
+
+## 11. States and errors
+
+- **Empty**: explanation, upload button, example photographs.
+- **Downloading model**: size, license, progress, cancel.
+- **Analysing**: progress, the photograph already visible.
+- **No detections**: explanation and tap invitation; never an empty report.
+- **Model failed**: plain message and a retry button; the photograph stays.
+- **WebGPU absent**: WebAssembly is used and the page says it will be slower.
+- **Very large image**: scaled down with a note; no silent crop.
+
+## 12. Performance targets
+
+- Model file at most 12 MB; first load under 15 s on a typical connection.
+- Inference under 2 s on a laptop and under 5 s on the test phone, after warm-up.
+- No long task blocks the interface: detection stays in the worker.
+- The overlay redraws on resize without re-running the model.
+
+## 13. Validation on paper
+
+The formula was checked against the five experiment photographs, using the subject boxes and
+distances recorded in `wiki/experiments/0001-colab-model-comparison.md`. Areas and margins are taken
+from the same boxes. These are the expected values for the formula, not for the browser, which uses
+the smaller YOLO26n model and will produce different boxes.
+
+| Photograph | d | Area | Placement /60 | Size /25 | Breathing /15 | Total |
+|---|---|---|---|---|---|---|
+| Cow in a field | 0.1264 | 5.40% | 49.3 | 16.9 | 15.0 | 81 |
+| Modern building and person | 0.1654 | 98.40% | 41.8 | 12.5 (not judged) | 7.5 (not judged) | 62 |
+| Kingfisher | 0.0700 | 15.61% | 56.7 | 25.0 | 15.0 | 97 |
+| Person against a wall | 0.1111 | 19.31% | 51.8 | 25.0 | 0.8 | 78 |
+| Ancient stone building | 0.1656 | 96.65% | 41.7 | 12.5 (not judged) | 7.5 (not judged) | 62 |
+
+Reading the table: the kingfisher scores highest because it sits near an intersection, fills a
+comfortable part of the frame and has space around it. The person loses breathing room because the
+box touches the bottom edge, which is a real property of that photograph. Both buildings are marked
+"not judged" for size because their boxes cover the frame; their placement still counts.
+
+The cow photograph is a useful warning: its subject is only 5.4% of the frame, so it loses size
+points even though the photograph may be deliberately wide. The tip says so in words rather than
+pretending the number is the whole truth.
+
+## 14. Limits to state on the website
+
+- One main subject; no secondary subjects or relationships.
+- 80 everyday classes; buildings and architectural parts need manual correction.
+- No face, identity, emotion or scene recognition.
+- The score depends on the box. A different box gives a different score.
+- Centred compositions are measured as far from the thirds points; that is not a mistake, but a
+  limitation of this rule.
+- No cultural or historical reading of a photograph.
+- Processing is local; closing the tab ends the session, nothing is saved.
+
+## 15. Acceptance checks for the core version
+
+- [ ] Upload, example and drag-and-drop all reach the same analysis.
+- [ ] All five experiment photographs reach either a numbered candidate or point mode.
+- [ ] The numbers in section 13 can be reproduced by hand from the boxes.
+- [ ] Point mode never invents a box and never shows a total score.
+- [ ] Confidence is visible only as a candidate detail, never inside the composition score.
+- [ ] The page works at 320 px, with a keyboard, and with the grid hidden.
+- [ ] Every model and dataset is credited, with license and check date.

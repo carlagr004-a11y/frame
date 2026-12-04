@@ -19,13 +19,13 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 
 ## Milestone 2: experiments preserved, specification written
 
-- [ ] Original notebook and private photos stored outside git (or in `training/data/`)
-- [ ] Cleaned code-only notebook committed to `training/`
-- [ ] `wiki/experiments/0001-colab-model-comparison.md` complete
-- [ ] Model licenses and versions recorded in `wiki/models.md`
-- [ ] Test-photo sources and permissions recorded in `wiki/datasets.md`
-- [ ] Specification: detection, subject ranking, tap correction, RoT math, score, tips
-- [ ] Score formula validated on paper against the five test photos
+- [x] Original notebook and private photos stored outside git (or in `training/data/`)
+- [x] Cleaned code-only notebook committed to `training/`
+- [x] `wiki/experiments/0001-colab-model-comparison.md` complete
+- [x] Model licenses and versions recorded in `wiki/models.md`
+- [x] Test-photo sources and permissions recorded in `wiki/datasets.md`
+- [x] Specification: detection, subject ranking, tap correction, RoT math, score, tips
+- [x] Score formula validated on paper against the five test photos
 
 ## Milestone 3: first detection in the browser
 

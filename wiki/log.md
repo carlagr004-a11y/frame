@@ -48,3 +48,23 @@ research, data, train, build, test, publish, fix, decision.
   WebGPU with a WebAssembly fallback rather than assuming phones are slow.
 - Milestone 1 is complete. Next: Milestone 2, preserving the experiments and writing the
   specification.
+
+## [2026-12-04] build | Milestone 2: cleaned notebook and specification
+
+- Copied the original 24 MB notebook to `training/data/2026-11-19-colab-experiments-original.ipynb`.
+  That folder is ignored by Git, so the private photographs inside the notebook cannot be published.
+- Wrote `training/experiments-2026-11-19.py` (percent-format, valid Python) and generated
+  `training/experiments-2026-11-19.ipynb` from it: 20 cells, no outputs, no embedded images. It keeps
+  YOLO26m, Grounding DINO tiny, the ranking rule, the Rule of Thirds measurement and the overlay.
+- Fixed both bugs in the cleaned version: the distance is computed once and reused (no wrong formula
+  in the title), and photographs are matched to prompts by exact filename with a clear error when one
+  is missing.
+- Checked every code cell compiles with Python 3.13. The notebook has not been re-run in Colab yet;
+  the original results are preserved in `wiki/experiments/0001-colab-model-comparison.md`.
+- Wrote `wiki/specification.md`: detection settings, candidate ranking, tap correction, geometry,
+  the three-part score, tip rules, layout, states, performance targets, validation table and limits.
+- Recorded the score decision in `wiki/decisions/0002-composition-score.md`.
+- Validated the score on paper for the five photographs: cow 81, modern building 62, kingfisher 97,
+  person 78, ancient building 62. The two buildings are marked "not judged" for size and breathing
+  room because their boxes cover the frame.
+- Milestone 2 is complete. Next: Milestone 3, export YOLO26n to ONNX and run it in the browser.
