@@ -68,3 +68,26 @@ research, data, train, build, test, publish, fix, decision.
   person 78, ancient building 62. The two buildings are marked "not judged" for size and breathing
   room because their boxes cover the frame.
 - Milestone 2 is complete. Next: Milestone 3, export YOLO26n to ONNX and run it in the browser.
+
+## [2026-12-04] build | YOLO26n exported and detecting in the browser
+
+- Installed `uv` with pip (0.13.12) and created `training/.venv` with Python 3.13. Installed
+  Ultralytics 8.4.220, torch 2.15.0+cpu, onnx 1.23.2 and onnxruntime.
+- Wrote `training/export-yolo26n.py`; exported `yolo26n.pt` with `format="onnx", nms=False,
+  imgsz=640`. Output shape `[1, 300, 6]`, file 9.9 MB, copied to `site/models/yolo26n.onnx` with
+  `classes.json` (80 names). The export folder and the `.venv` are ignored by Git.
+- ONNX Runtime warned that `onnxslim` was missing and skipped graph simplification. The model is
+  valid and only slightly larger than a simplified export would be; not worth another dependency.
+- Wrote `training/verify-export.py` and compared PyTorch with ONNX on `handbook/examples/assets/coffee.jpg`:
+  both found dining table, cup and spoon with the same classes and near-identical boxes.
+- Built a prototype at `site/detect.html`: a Web Worker (`site/detect-worker.js`) loads the model
+  through the Cache API with MB progress, prefers WebGPU, falls back to WebAssembly, and posts boxes
+  back; the page draws them on a canvas over a working copy capped at 1600 px. Copied
+  `handbook/snippets/yolo.js` and `download-cache.js` into `site/` as the handbook instructs.
+- Local test: model downloaded 9.9 MB, ran on the graphics card. First inference 3.3 s (shader
+  compilation); warm inference 99 ms on the same image. A real bird photograph uploaded during the
+  test (1500 x 1281) gave one box, "bird 89%", in 594 ms. No console errors after setting
+  `logSeverityLevel: 4`; ONNX Runtime's node-assignment warnings are otherwise logged as errors.
+- Known noise: ONNX Runtime prints `[W:onnxruntime]` messages about nodes assigned to the processor.
+  They are warnings, not failures, and the session option hides them.
+- Next: open `detect.html` on the phone, then Milestone 4 (subject choice, correction, thirds grid).

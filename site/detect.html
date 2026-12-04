@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FRAME prototype — detection</title>
+    <style>
+      :root {
+        --ink: #1b1b19;
+        --paper: #f7f6f2;
+        --line: #d8d5cc;
+        --accent: #b3402f;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: clamp(1.25rem, 4vw, 3rem);
+        background: var(--paper);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      main { max-width: 72rem; margin-inline: auto; }
+      .eyebrow {
+        margin: 0;
+        font-size: 0.75rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 { margin: 0.2rem 0 0.4rem; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 600; }
+      h2 { font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; margin-block: 2rem 0.6rem; }
+      .intro { max-width: 42rem; margin: 0 0 1.5rem; }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        align-items: center;
+        padding-block: 1rem;
+        border-block: 1px solid var(--line);
+      }
+      button, .file {
+        font: inherit;
+        padding: 0.55rem 0.9rem;
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 0.15rem;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.55; cursor: default; }
+      .file { background: transparent; color: var(--ink); display: inline-flex; gap: 0.5rem; align-items: center; }
+      .file input { max-width: 12rem; }
+      .note { margin: 0; font-size: 0.85rem; color: #55524b; }
+      #status { margin: 0.75rem 0 0; min-height: 1.5em; }
+      progress { width: min(22rem, 100%); height: 0.5rem; accent-color: var(--accent); }
+      .stage { margin-top: 1.5rem; background: #e8e5dd; border: 1px solid var(--line); }
+      canvas { display: block; width: 100%; height: auto; }
+      ol { padding-left: 1.25rem; }
+      li { padding-block: 0.15rem; }
+      footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: #55524b; }
+      footer a { color: inherit; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">FRAME · prototype</p>
+        <h1>Find the objects</h1>
+        <p class="intro">
+          This page tests the detector only: it draws a box around every object YOLO26n recognises.
+          The subject choice, the Rule of Thirds grid, the score and the tips come in the next
+          milestones. The photograph stays on this device.
+        </p>
+      </header>
+
+      <section class="controls" aria-label="Model and photograph">
+        <button id="load-model" type="button">Load the model (9.9 MB, AGPL-3.0)</button>
+        <label class="file">
+          Choose a photograph
+          <input id="photo-input" type="file" accept="image/*" disabled />
+        </label>
+      </section>
+
+      <p id="mode" class="note"></p>
+      <progress id="progress" max="1" value="0" hidden></progress>
+      <p id="status" role="status">Load the model first. It downloads once and is then kept in this browser.</p>
+
+      <section class="stage">
+        <canvas id="photo" width="640" height="420" role="img" aria-label="Your photograph"></canvas>
+      </section>
+
+      <h2>Detected objects</h2>
+      <ol id="results"></ol>
+
+      <footer>
+        <p>
+          YOLO26n © Ultralytics, AGPL-3.0. The model runs in your browser with ONNX Runtime Web.
+          It knows 80 everyday classes: people, animals and common objects. It does not recognise
+          buildings, arches or balconies. <a href="https://www.ultralytics.com/license">License</a>
+        </p>
+      </footer>
+    </main>
+
+    <script type="module" src="./detect.js"></script>
+  </body>
+</html>

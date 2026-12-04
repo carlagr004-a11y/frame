@@ -29,12 +29,12 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 
 ## Milestone 3: first detection in the browser
 
-- [ ] YOLO26n exported to ONNX
-- [ ] Model under 50 MB added to `site/models/`
-- [ ] Prototype page and Web Worker run ONNX Runtime Web 1.31.1
-- [ ] Letterboxing, decoding and NMS adapted from `handbook/snippets/yolo.js`
-- [ ] Progress and WebGPU/WebAssembly mode shown
-- [ ] Boxes work on one photo on laptop and phone
+- [x] YOLO26n exported to ONNX
+- [x] Model under 50 MB added to `site/models/`
+- [x] Prototype page and Web Worker run ONNX Runtime Web 1.31.1
+- [x] Letterboxing, decoding and NMS adapted from `handbook/snippets/yolo.js`
+- [x] Progress and WebGPU/WebAssembly mode shown
+- [ ] Boxes work on one photo on laptop and phone (laptop done)
 
 ## Milestone 4: main subject and Rule of Thirds
 

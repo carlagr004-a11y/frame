@@ -17,6 +17,7 @@ node_modules/
 # Remove a line only if the data may be public and is small.
 training/data/
 training/runs/
+training/export/
 runs/
 wandb/
 *.ckpt
