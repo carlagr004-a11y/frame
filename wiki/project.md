@@ -1,6 +1,6 @@
 # Project
 
-Status: initialized 2026-12-03. Milestone 3 in progress: YOLO26n runs in the browser; phone test and the report remain.
+Status: 2026-12-04. Milestone 3 complete: YOLO26n detects in the browser on laptop and phone (the phone uses the processor fallback). Milestone 4, the composition report, is next.
 
 Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
 Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)

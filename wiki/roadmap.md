@@ -34,7 +34,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [x] Prototype page and Web Worker run ONNX Runtime Web 1.31.1
 - [x] Letterboxing, decoding and NMS adapted from `handbook/snippets/yolo.js`
 - [x] Progress and WebGPU/WebAssembly mode shown
-- [ ] Boxes work on one photo on laptop and phone (laptop done)
+- [x] Boxes work on one photo on laptop and phone: llama photograph, 1 box, 617 ms, processor
 
 ## Milestone 4: main subject and Rule of Thirds
 

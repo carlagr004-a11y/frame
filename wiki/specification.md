@@ -41,6 +41,10 @@ photograph is good.
 - Confidence threshold 0.25; non-maximum suppression with IoU 0.45; at most 20 boxes kept.
 - Runtime choice: WebGPU when available, WebAssembly otherwise. The page states which one is
   running, because speed and battery differ.
+- Every output is validated before it is used: scores must be finite numbers between 0 and 1. If the
+  graphics card returns invalid or implausible results, the worker rebuilds the session on the
+  processor, runs the photograph again and says so. One test phone needs this fallback; it then
+  analyses a photograph in about 0.6 s.
 - The first use downloads the model (about 10 MB). The button states the size and license before
   the download starts. Progress is shown in MB and percent.
 

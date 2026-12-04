@@ -109,3 +109,15 @@ research, data, train, build, test, publish, fix, decision.
   mistaken for the fix.
 - Local check after the change: coffee photograph, 3 objects, no console errors.
 - Waiting for the student to retry the llama photograph on the phone and report the mode line.
+
+## [2026-12-04] test | Phone retest passed with the llama photograph
+
+- The student retried the same llama photograph on the phone: 1 object, the llama, in 617 ms. The
+  mode line said "YOLO26n, 9.9 MB, running on the processor", so the automatic fallback worked and
+  the invalid graphics-card numbers were replaced rather than shown.
+- The 300 false objects are gone. The detector now agrees with the photograph on the device that
+  first exposed the bug.
+- Known property of this phone: its graphics card cannot run YOLO26n reliably, so every analysis
+  after the first switch uses the processor. 617 ms is within the 5 s target in the specification.
+- Milestone 3 is complete. Next: Milestone 4, the main subject, tap correction and Rule of Thirds
+  report.
