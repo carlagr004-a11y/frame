@@ -32,8 +32,11 @@ contrast; no generic AI-site look. English for the first version. The photograph
 ## Typography, colour, layout
 
 Chosen direction (2026-12-29): **A — Spread**, built into the real page at `site/detect.html`.
-Bodoni Moda (serif) for the title, score and italic report band; **Arial** for buttons, labels, data
-and running text (changed from Archivo at the student's request after the phone test). `--sans` is
+**Arial** (bold for the title, regular/medium/bold for buttons, labels, data and running text) is
+the main typeface; it replaced Archivo for text after the phone test, and the title "Read the
+composition" was changed from Bodoni Moda to Arial bold at the student's request on the same day.
+Bodoni Moda (serif) remains for the score, the italic report band and small serif accents (tip
+numbers, the empty-state line and the FRAME footer mark). `--sans` is
 `Arial, "Arimo", "Helvetica Neue", Helvetica, sans-serif`: Arimo (Google Fonts, metrically
 compatible with Arial) is the fallback on phones that do not have Arial installed, such as Android.
 Warm paper, near-black ink and one vermilion accent, with the photograph as the main colour.
@@ -95,10 +98,11 @@ Final screenshots (regenerated with Arial body text) are in `raw/design/final-20
 
 Phone review (2026-12-29): the student opened the live page on their phone. The mode line said
 **processor** and the detector found the object in **517 ms**. They liked the layout, found the text
-size comfortable, and asked for the text font to be changed to Arial. Checked locally after the
-change: body, controls, candidate rows and tips use Arial on Windows; Arimo loads on demand as the
-fallback for phones without Arial; canvas labels use the same stack; layout still has no overflow at
-1440, 390 and 320 px.
+size comfortable, and asked for the text font to be changed to Arial, then for the title to be Arial
+bold as well. Checked locally after the changes: title (weight 700), body, controls, candidate rows
+and tips use Arial on Windows; Arimo loads on demand as the fallback for phones without Arial;
+canvas labels use the same stack; the title wraps to two lines at 1440, 390 and 320 px with no
+overflow; layout still has no overflow at any of those widths. The score remains Bodoni Moda.
 
 Checked on the local server in Chromium (graphics card) and headless Chrome (processor):
 
@@ -140,5 +144,7 @@ Checked on the local server in Chromium (graphics card) and headless Chrome (pro
   their screenshots remain in `raw/design/directions-2026-12-29/`.
 - 2026-12-29: after the phone test (processor, 517 ms, layout liked, size comfortable), the student
   asked to change the text font to Arial. Body and interface text switched from Archivo to Arial;
-  Arimo is loaded as the fallback where Arial is not installed; Bodoni Moda stays for the title,
-  score and italic band. Final screenshots regenerated.
+  Arimo is loaded as the fallback where Arial is not installed.
+- 2026-12-29: the student also asked for the title "Read the composition" in Arial bold, so `h1` now
+  uses `--sans` at weight 700 (line-height 0.95, letter-spacing -0.02em). Bodoni Moda stays for the
+  score, italic report band and small serif accents. Final screenshots regenerated.

@@ -248,3 +248,17 @@ research, data, train, build, test, publish, fix, decision.
   tips, no console errors; layout checks at 1440, 390 and 320 px have no overflow or out-of-view
   elements; `test-composition.mjs` 19/19; `check-site.mjs` passes.
 - Updated `wiki/design.md`, `wiki/project.md` and `wiki/roadmap.md`.
+
+## [2026-12-29] design | Main title changed to Arial bold
+
+- At the student's request, `h1` ("Read the composition") switched from Bodoni Moda to `--sans`
+  (Arial, with Arimo fallback) at weight 700, with line-height 0.95 and letter-spacing -0.02em
+  adjusted for Arial. The score, italic report band, tip numerals, empty-state line and FRAME mark
+  stay in Bodoni Moda; the canvas overlay is unchanged.
+- Cache-buster bumped to `detect.js?v=11`; final screenshots in `raw/design/final-2026-12-29/`
+  regenerated.
+- Checked: computed `h1` font is Arial at weight 700 and score font is Bodoni Moda; title wraps to
+  two lines at 1440 (197 px tall), 390 (100 px) and 320 (82 px) with no horizontal overflow or
+  out-of-view elements; local coffee report still 88 with four tips and no console errors (headless
+  log shows only the known favicon 404); `test-composition.mjs` 19/19; `check-site.mjs` passes.
+  Updated `wiki/design.md`.
