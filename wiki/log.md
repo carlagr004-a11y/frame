@@ -152,3 +152,6 @@ research, data, train, build, test, publish, fix, decision.
   the model becomes ready; the file control no longer overflows at 320 px; `?v=7` on the page script
   avoids stale cached code.
 - Milestone 4 is complete. Next: Milestone 5, design directions with the student's references.
+- Published as commit `06c5c44`; the `Publish site` workflow succeeded. Checked the live page
+  https://carlagr004-a11y.github.io/frame/detect.html?v=7 with `coffee.jpg`: three candidates, cup
+  chosen, score 88, four tips, report visible, no console errors.
