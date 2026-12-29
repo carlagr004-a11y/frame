@@ -262,3 +262,16 @@ research, data, train, build, test, publish, fix, decision.
   out-of-view elements; local coffee report still 88 with four tips and no console errors (headless
   log shows only the known favicon 404); `test-composition.mjs` 19/19; `check-site.mjs` passes.
   Updated `wiki/design.md`.
+
+## [2026-12-29] publish | Arial text and title live and checked
+
+- Published commit `8f65201` (Arial reading and interface text) and `19abaf0` (Arial bold main
+  title). `Publish site` runs 52557746595 and 52558155488 both succeeded (deploy jobs 17 s and 21 s).
+- Verified the live page https://carlagr004-a11y.github.io/frame/detect.html?v=11 in the in-app
+  browser at 834 px: computed `h1` font is Arial at weight 700, body, controls and candidate rows
+  use Arial, and the score stays Bodoni Moda; script address is `detect.js?v=11`. Model loaded on
+  the graphics card (9.9 MB); `coffee.jpg` gave three objects (cup chosen, dining table, spoon),
+  score 88, breakdown 47.7/60 + 25.0/25 + 15.0/15, four tips, run meta "3 objects · 2304 ms", no
+  sideways scroll and no console errors.
+- The Arimo fallback was verified locally with `document.fonts.load`; the student still needs to
+  reload the page on their phone to confirm the new Arial title and body text there.
