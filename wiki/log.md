@@ -155,3 +155,55 @@ research, data, train, build, test, publish, fix, decision.
 - Published as commit `06c5c44`; the `Publish site` workflow succeeded. Checked the live page
   https://carlagr004-a11y.github.io/frame/detect.html?v=7 with `coffee.jpg`: three candidates, cup
   chosen, score 88, four tips, report visible, no console errors.
+
+## [2026-12-29] design | Three design directions from Aperture, Are.na and Kinfolk
+
+- Recorded the student's design answers in `wiki/design.md`: three directions from the references;
+  serif titles with clean sans data; warm paper, ink and one accent.
+- Captured reference screenshots at laptop (1440 px) and phone (390 px) width in
+  `raw/design/references-2026-12-29/`, with notes in `raw/design/2026-12-29-reference-notes.md`.
+  Aperture's pop-up was avoided by taking the laptop shot from the browser before it appeared; Are.na
+  is shown through its Explore grid because its landing page is a dark intro.
+- Built three static direction pages in `site/directions/` using the real coffee report content
+  (cup chosen, score 88, breakdown 47.7 + 25 + 15, four tips, limits, credits) and the real cup box /
+  grid measurements in each palette:
+  - A "Spread" (Aperture): Bodoni Moda + Archivo, warm newsprint, vermilion, asymmetric spread.
+  - B "Index" (Are.na): Newsreader + IBM Plex Sans/Mono, warm cream, forest green, modular grid.
+  - C "Quiet page" (Kinfolk): Cormorant Garamond + Work Sans, soft cream, ochre, airy centred page.
+- Fixed during screenshots: B's toolbar status cell now fills the bar (auto margin exposed a black
+  gap); C's "How this is measured" moved after suggestions so phone order stays reading order.
+- Checked fonts load, all text colour pairs pass 4.5:1, and all three have no horizontal overflow at
+  320 px. Saved laptop and phone screenshots in `raw/design/directions-2026-12-29/` (phone sheets
+  show three 844 px screens side by side). Awaiting the student's choice before building the page.
+
+## [2026-12-29] build | Spread design built into the composition report
+
+- The student chose **A — Spread**. Rewrote `site/detect.html` with the full Spread design (Bodoni
+  Moda + Archivo, warm newsprint tokens, vermilion accent, photo plate left and non-sticky sidebar
+  right, single column at 960 px and below) while keeping every control and message the script uses.
+  Script cache-buster bumped to `detect.js?v=9` after the last wording change.
+- Added styling tokens for the canvas overlay (`--ov-*`) and made `site/detect.js` read them with
+  `getComputedStyle`, so grid, boxes, measurement line, badges and labels follow the design. Also
+  added the `#file-name`, `#top-mode`, `#plate-caption` and `#run-meta` updates, "Move the point"
+  when there are no boxes and a point already exists, and a `resize` redraw so line and badge sizes
+  stay right when a phone is rotated. Removed leftover unused constants.
+- Removed the temporary `site/directions/` mockups and copied `coffee-photo.jpg` before publishing,
+  and rewrote the local unpushed design commit so they are not in the public history. Direction
+  screenshots stay in `raw/design/directions-2026-12-29/`.
+- Recorded the final tokens, layout, screenshots and checks in `wiki/design.md`; final screenshots
+  are in `raw/design/final-2026-12-29/`.
+- Checked with `node --check site/detect.js`, `node tools/test-composition.mjs` (19/19) and
+  `node tools/check-site.mjs` (no errors). In-app browser (graphics card) and headless Chrome
+  (processor): coffee photo scored 88 with 47.7/60 + 25/25 + 15/15 and four tips (table 62 with
+  "not judged" rows, spoon 87); point mode by tap and keyboard; blank photo gave the no-detection
+  state (sections 01–03, two tips, no score) and tapping it placed a point at 59.2/60; "Move the
+  point" left the page focused on the photograph with the accent outline when activated from the
+  keyboard. No console errors.
+- Layout checks at 1440, 390 and 320 px (with a 65-character file name): no horizontal overflow and
+  no out-of-view elements; controls stack at phone widths; summary padding raised the "How this is
+  measured" target to 44 px on phones (34 px on desktop); candidate rows and buttons are 44 px;
+  keyboard focus rings checked on the file label, canvas stage, candidates, links, checkbox,
+  summary and License link. `prefers-reduced-motion` rule in place.
+- Milestone 5 is complete except the public example gallery, which waits for a photo with a
+  documented licence. Next: publish and check the live page, then ask the student to try it on
+  their phone.

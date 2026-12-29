@@ -15,11 +15,16 @@ import {
 
 const loadButton = document.querySelector('#load-model');
 const fileInput = document.querySelector('#photo-input');
+const fileNameLabel = document.querySelector('#file-name');
 const status = document.querySelector('#status');
 const progress = document.querySelector('#progress');
 const modeLine = document.querySelector('#mode');
+const topMode = document.querySelector('#top-mode');
 const canvas = document.querySelector('#photo');
 const context = canvas.getContext('2d');
+const photoStage = document.querySelector('#photo-stage');
+const plateCaption = document.querySelector('#plate-caption');
+const runMeta = document.querySelector('#run-meta');
 
 const subjectPanel = document.querySelector('#subject-panel');
 const subjectNote = document.querySelector('#subject-note');
@@ -40,10 +45,23 @@ const breakdown = document.querySelector('#breakdown');
 const measurements = document.querySelector('#measurements');
 const tips = document.querySelector('#tips');
 
-const GRID = '#ffd60a';
-const MEASURE = '#5ee7e7';
-const DARK = '#1b1b19';
-const ACCENT = '#b3402f';
+// Overlay colours and fonts are read from the CSS custom properties in detect.html, so the design
+// tokens control the canvas drawing as well as the page.
+function readStyle() {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+  return {
+    line: read('--ov-line', '#fff8ea'),
+    casing: read('--ov-casing', 'rgba(21, 20, 16, 0.72)'),
+    other: read('--ov-other', 'rgba(255, 248, 234, 0.9)'),
+    accent: read('--ov-accent', '#d94626'),
+    tag: read('--ov-tag', '#b83b24'),
+    tagText: read('--ov-tag-text', '#fff8ef'),
+    ink: read('--ink', '#151410'),
+    sans: read('--sans', 'sans-serif'),
+  };
+}
+let colours = null;
 
 // Overlay sizes are written in CSS pixels and multiplied by this, so lines, badges and labels stay
 // the same visual size whether the photograph is shown large on a laptop or small on a phone.
@@ -52,6 +70,7 @@ const px = (value) => value * overlayScale;
 
 const state = {
   bitmap: null,
+  fileName: '',
   detections: [],
   candidates: [],
   selectedRank: null,
@@ -115,6 +134,7 @@ function onWorkerMessage(event) {
     modelMb = data.mb;
     progress.hidden = true;
     modeLine.textContent = `Model: YOLO26n, ${modelMb} MB, running on the ${mode}.`;
+    topMode.textContent = `YOLO26n · ${modelMb} MB · ${mode}`;
     loadButton.textContent = 'Model loaded';
     fileInput.disabled = false;
     // A photograph chosen while the model was still loading can be analysed now.
@@ -131,6 +151,7 @@ function onWorkerMessage(event) {
     if (data.mode && data.mode !== mode) {
       mode = data.mode;
       modeLine.textContent = `Model: YOLO26n, ${modelMb} MB, running on the ${mode}.`;
+      topMode.textContent = `YOLO26n · ${modelMb} MB · ${mode}`;
     }
     showDetections(data.detections ?? [], data.ms);
     return;
@@ -149,8 +170,12 @@ fileInput.addEventListener('change', async () => {
     const bitmap = await makeWorkingBitmap(file);
     if (state.bitmap?.close) state.bitmap.close();
     state.bitmap = bitmap;
+    state.fileName = file.name;
+    fileNameLabel.textContent = file.name;
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
+    canvas.style.setProperty('--photo-ratio', (bitmap.width / bitmap.height).toFixed(4));
+    photoStage.classList.remove('is-empty');
     resetAnalysis();
     draw();
     if (!ready) {
@@ -177,6 +202,7 @@ async function analyse() {
   if (!state.bitmap || !ready) return;
   jobId += 1;
   say('Analysing the photograph…');
+  runMeta.textContent = 'Analysing…';
   // The worker gets its own copy; the page keeps one to redraw the photograph under the overlay.
   const copy = await createImageBitmap(state.bitmap);
   worker.postMessage({ type: 'detect', bitmap: copy, jobId }, [copy]);
@@ -196,6 +222,8 @@ function resetAnalysis() {
   candidatesBox.replaceChildren();
   showAllButton.hidden = true;
   canvas.classList.remove('ready');
+  plateCaption.textContent = state.fileName || 'your photograph';
+  runMeta.textContent = ready ? 'Ready to analyse' : 'Load the model to analyse';
 }
 
 function showDetections(detections, ms) {
@@ -209,12 +237,25 @@ function showDetections(detections, ms) {
   canvas.classList.add('ready');
   render();
 
-  if (state.candidates.length) {
+  const count = state.candidates.length;
+  runMeta.textContent = `${count} ${count === 1 ? 'object' : 'objects'} · ${ms} ms`;
+
+  if (count) {
     const first = state.candidates[0];
-    const count = state.candidates.length;
     say(`${count} ${count === 1 ? 'object' : 'objects'} found in ${ms} ms on the ${mode}. Candidate 1 is ${first.label}.`);
   } else {
     say(`No objects found in ${ms} ms on the ${mode}. You can still place a subject point.`);
+  }
+}
+
+function updateCaption() {
+  if (!state.fileName) return;
+  if (state.mode === 'box' && state.candidates[state.selectedRank - 1]) {
+    plateCaption.textContent = `${state.candidates[state.selectedRank - 1].label} — ${state.fileName}`;
+  } else if (state.mode === 'point') {
+    plateCaption.textContent = `placed point — ${state.fileName}`;
+  } else {
+    plateCaption.textContent = state.fileName;
   }
 }
 
@@ -257,6 +298,10 @@ gridToggle.addEventListener('change', () => {
   state.grid = gridToggle.checked;
   draw();
 });
+
+// The overlay is drawn in screen pixels, so redraw when the photograph changes size (for example
+// when a phone is turned).
+window.addEventListener('resize', draw);
 
 canvas.addEventListener('click', (event) => {
   if (!state.analysed) return;
@@ -472,17 +517,27 @@ function renderCandidates() {
   }
 
   subjectPanel.hidden = false;
+  updateCaption();
   const count = state.candidates.length;
   const visible = visibleCandidates();
 
   const buttons = visible.map((candidate) => {
     const button = document.createElement('button');
     button.type = 'button';
+    button.className = 'cand';
     button.setAttribute(
       'aria-pressed',
       String(state.mode === 'box' && state.selectedRank === candidate.rank),
     );
-    button.textContent = `${candidate.rank} · ${candidate.label} · ${Math.round(candidate.confidence * 100)}% confident`;
+    const name = document.createElement('span');
+    name.className = 'cand-name';
+    const number = document.createElement('b');
+    number.textContent = String(candidate.rank);
+    name.append(number, ` ${candidate.label}`);
+    const confidence = document.createElement('span');
+    confidence.className = 'cand-conf';
+    confidence.textContent = `${Math.round(candidate.confidence * 100)}% confident`;
+    button.append(name, confidence);
     button.addEventListener('click', () => selectCandidate(candidate.rank));
     return button;
   });
@@ -499,8 +554,11 @@ function renderCandidates() {
     showAllButton.hidden = true;
   }
 
-  pointModeButton.textContent =
-    state.mode === 'point' && count ? 'Back to the detected subjects' : 'Use a point instead';
+  if (state.mode === 'point') {
+    pointModeButton.textContent = count ? 'Back to the detected subjects' : 'Move the point';
+  } else {
+    pointModeButton.textContent = 'Use a point instead';
+  }
 
   if (state.mode === 'box' && state.candidates[state.selectedRank - 1]) {
     const candidate = state.candidates[state.selectedRank - 1];
@@ -521,6 +579,7 @@ function renderCandidates() {
 
 function draw() {
   if (!state.bitmap) return;
+  colours = readStyle();
 
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(state.bitmap, 0, 0);
@@ -535,22 +594,21 @@ function draw() {
 function drawGrid() {
   const width = canvas.width;
   const height = canvas.height;
-  const lineWidth = px(2);
 
   for (const x of [width / 3, (2 * width) / 3]) {
-    drawLine(x, 0, x, height, 'rgba(0, 0, 0, 0.6)', px(4));
-    drawLine(x, 0, x, height, GRID, lineWidth);
+    drawLine(x, 0, x, height, colours.casing, px(4));
+    drawLine(x, 0, x, height, colours.line, px(1.75));
   }
   for (const y of [height / 3, (2 * height) / 3]) {
-    drawLine(0, y, width, y, 'rgba(0, 0, 0, 0.6)', px(4));
-    drawLine(0, y, width, y, GRID, lineWidth);
+    drawLine(0, y, width, y, colours.casing, px(4));
+    drawLine(0, y, width, y, colours.line, px(1.75));
   }
 
   const radius = px(7);
   for (const point of thirdPoints(width, height)) {
-    circle(point.x, point.y, radius + px(2), 'rgba(0, 0, 0, 0.65)');
-    circle(point.x, point.y, radius, GRID);
-    circle(point.x, point.y, px(2.5), DARK);
+    circle(point.x, point.y, radius + px(2), colours.casing);
+    circle(point.x, point.y, radius, colours.line);
+    circle(point.x, point.y, px(2.5), colours.ink);
   }
 }
 
@@ -560,11 +618,29 @@ function drawBoxMode() {
 
   for (const candidate of visibleCandidates()) {
     const isSelected = candidate.rank === state.selectedRank;
+    const width = candidate.x2 - candidate.x1;
+    const height = candidate.y2 - candidate.y1;
     context.save();
-    context.strokeStyle = isSelected ? ACCENT : 'rgba(27, 27, 25, 0.8)';
-    context.lineWidth = isSelected ? px(4) : px(2);
-    context.setLineDash(isSelected ? [] : [px(6), px(4)]);
-    context.strokeRect(candidate.x1, candidate.y1, candidate.x2 - candidate.x1, candidate.y2 - candidate.y1);
+    if (isSelected) {
+      context.fillStyle = colours.accent;
+      context.globalAlpha = 0.1;
+      context.fillRect(candidate.x1, candidate.y1, width, height);
+      context.globalAlpha = 1;
+      context.strokeStyle = colours.casing;
+      context.lineWidth = px(6);
+      context.strokeRect(candidate.x1, candidate.y1, width, height);
+      context.strokeStyle = colours.accent;
+      context.lineWidth = px(3);
+      context.strokeRect(candidate.x1, candidate.y1, width, height);
+    } else {
+      context.setLineDash([px(6), px(4)]);
+      context.strokeStyle = colours.casing;
+      context.lineWidth = px(3.25);
+      context.strokeRect(candidate.x1, candidate.y1, width, height);
+      context.strokeStyle = colours.other;
+      context.lineWidth = px(1.5);
+      context.strokeRect(candidate.x1, candidate.y1, width, height);
+    }
     context.restore();
     drawBadge(candidate.x1, candidate.y1, String(candidate.rank), isSelected);
   }
@@ -581,26 +657,26 @@ function drawPointMode() {
 
   const radius = px(10);
   const point = state.point;
-  drawLine(point.x - radius * 1.8, point.y, point.x + radius * 1.8, point.y, 'rgba(0, 0, 0, 0.7)', px(5));
-  drawLine(point.x, point.y - radius * 1.8, point.x, point.y + radius * 1.8, 'rgba(0, 0, 0, 0.7)', px(5));
-  drawLine(point.x - radius * 1.8, point.y, point.x + radius * 1.8, point.y, MEASURE, px(2.5));
-  drawLine(point.x, point.y - radius * 1.8, point.x, point.y + radius * 1.8, MEASURE, px(2.5));
-  circle(point.x, point.y, radius, DARK);
-  circle(point.x, point.y, radius * 0.55, ACCENT);
+  drawLine(point.x - radius * 1.8, point.y, point.x + radius * 1.8, point.y, colours.casing, px(5));
+  drawLine(point.x, point.y - radius * 1.8, point.x, point.y + radius * 1.8, colours.casing, px(5));
+  drawLine(point.x - radius * 1.8, point.y, point.x + radius * 1.8, point.y, colours.accent, px(2.5));
+  drawLine(point.x, point.y - radius * 1.8, point.x, point.y + radius * 1.8, colours.accent, px(2.5));
+  circle(point.x, point.y, radius, colours.ink);
+  circle(point.x, point.y, radius * 0.55, colours.accent);
 }
 
 function drawMeasure(centre, nearest) {
-  drawLine(centre.x, centre.y, nearest.x, nearest.y, 'rgba(0, 0, 0, 0.65)', px(4));
-  drawLine(centre.x, centre.y, nearest.x, nearest.y, MEASURE, px(2));
+  drawLine(centre.x, centre.y, nearest.x, nearest.y, colours.casing, px(4.5));
+  drawLine(centre.x, centre.y, nearest.x, nearest.y, colours.accent, px(2));
 
   const radius = px(12);
   context.save();
-  context.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+  context.strokeStyle = colours.casing;
   context.lineWidth = px(5);
   context.beginPath();
   context.arc(nearest.x, nearest.y, radius + px(2), 0, Math.PI * 2);
   context.stroke();
-  context.strokeStyle = MEASURE;
+  context.strokeStyle = colours.accent;
   context.lineWidth = px(2.5);
   context.beginPath();
   context.arc(nearest.x, nearest.y, radius + px(2), 0, Math.PI * 2);
@@ -610,20 +686,20 @@ function drawMeasure(centre, nearest) {
 
 function drawCentre(centre) {
   const radius = px(8);
-  circle(centre.x, centre.y, radius, DARK);
-  circle(centre.x, centre.y, radius * 0.6, ACCENT);
+  circle(centre.x, centre.y, radius, colours.ink);
+  circle(centre.x, centre.y, radius * 0.6, colours.accent);
 }
 
 function drawBadge(x, y, text, selected) {
   const radius = px(13);
   const centreX = x + radius + px(5);
   const centreY = y + radius + px(5);
-  circle(centreX, centreY, radius + px(2), 'rgba(0, 0, 0, 0.7)');
-  circle(centreX, centreY, radius, selected ? ACCENT : DARK);
+  circle(centreX, centreY, radius + px(2), colours.casing);
+  circle(centreX, centreY, radius, selected ? colours.tag : colours.ink);
 
   context.save();
-  context.fillStyle = '#ffffff';
-  context.font = `600 ${Math.round(px(14))}px system-ui, sans-serif`;
+  context.fillStyle = selected ? colours.tagText : colours.line;
+  context.font = `600 ${Math.round(px(14))}px ${colours.sans}`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(text, centreX, centreY + 1);
@@ -635,19 +711,23 @@ function drawSelectedLabel(candidate) {
   const padding = px(5);
   const text = `${candidate.rank} · ${candidate.label}`;
   context.save();
-  context.font = `600 ${Math.round(fontSize)}px system-ui, sans-serif`;
+  context.font = `600 ${Math.round(fontSize)}px ${colours.sans}`;
   context.textAlign = 'left';
   context.textBaseline = 'top';
   const textWidth = context.measureText(text).width;
+  const boxWidth = textWidth + padding * 2;
+  const boxHeight = fontSize + padding * 2;
   let x = candidate.x1;
-  let y = candidate.y1 - fontSize - padding * 2 - px(4);
+  let y = candidate.y1 - boxHeight - px(4);
   if (y < 0) y = candidate.y1 + px(4);
-  if (x + textWidth + padding * 2 > canvas.width) x = canvas.width - textWidth - padding * 2;
+  if (x + boxWidth > canvas.width) x = canvas.width - boxWidth;
   if (x < 0) x = 0;
 
-  context.fillStyle = 'rgba(27, 27, 25, 0.88)';
-  context.fillRect(x, y, textWidth + padding * 2, fontSize + padding * 2);
-  context.fillStyle = '#ffffff';
+  context.fillStyle = colours.casing;
+  context.fillRect(x - px(1.5), y - px(1.5), boxWidth + px(3), boxHeight + px(3));
+  context.fillStyle = colours.tag;
+  context.fillRect(x, y, boxWidth, boxHeight);
+  context.fillStyle = colours.tagText;
   context.fillText(text, x + padding, y + padding);
   context.restore();
 }

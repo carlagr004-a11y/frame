@@ -48,11 +48,12 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 
 ## Milestone 5: report and design
 
-- [ ] Two or three design directions shown as phone and laptop screenshots
-- [ ] Chosen direction built with CSS custom properties
-- [ ] Result panel: annotated photo, score, breakdown, 3-4 tips, limits, credits
-- [ ] Public example gallery with own or openly licensed photos
-- [ ] 320 px, keyboard, contrast and reduced-motion checks
+- [x] Two or three design directions shown as phone and laptop screenshots
+- [x] Chosen direction built with CSS custom properties (A — Spread, 2026-12-29)
+- [x] Result panel: annotated photo, score, breakdown, 3-4 tips, limits, credits
+- [ ] Public example gallery with own or openly licensed photos (blocked: handbook coffee photo
+  source/licence not documented; no sample photo is embedded in the page meanwhile)
+- [x] 320 px, keyboard, contrast and reduced-motion checks
 
 ## Milestone 6: test, document, publish
 
