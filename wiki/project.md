@@ -1,6 +1,6 @@
 # Project
 
-Status: 2026-12-29. Milestones 1-4 complete: detection, main-subject correction, Rule of Thirds overlay, score and tips run at `detect.html`. Milestone 5, the design and report, is next.
+Status: 2026-12-29. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; the public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
 
 Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
 Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)

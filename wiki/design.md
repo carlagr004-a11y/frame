@@ -32,11 +32,14 @@ contrast; no generic AI-site look. English for the first version. The photograph
 ## Typography, colour, layout
 
 Chosen direction (2026-12-29): **A — Spread**, built into the real page at `site/detect.html`.
-Bodoni Moda (serif) for the title and score; Archivo (sans) for buttons, labels, data and running
-text. Warm paper, near-black ink and one vermilion accent, with the photograph as the main colour.
+Bodoni Moda (serif) for the title, score and italic report band; **Arial** for buttons, labels, data
+and running text (changed from Archivo at the student's request after the phone test). `--sans` is
+`Arial, "Arimo", "Helvetica Neue", Helvetica, sans-serif`: Arimo (Google Fonts, metrically
+compatible with Arial) is the fallback on phones that do not have Arial installed, such as Android.
+Warm paper, near-black ink and one vermilion accent, with the photograph as the main colour.
 Colours, font stacks and spacing live in CSS custom properties in `:root`; overlay colours use
 `--ov-*` tokens that `site/detect.js` reads from the stylesheet, so the canvas drawing follows the
-same palette as the page.
+same palette and sans font as the page.
 
 Final colour tokens:
 
@@ -86,9 +89,16 @@ page.
 
 ## Chosen direction built into the real page (2026-12-29)
 
-Final screenshots are in `raw/design/final-2026-12-29/`: `empty-laptop-1440.png`,
-`empty-phone-390.png`, `laptop-1440-top.png`, `laptop-1440-full.png`, `phone-390-top.png`,
-`phone-390-full.png`, `phone-320-long-name.png`, `phone-390-blank.png`.
+Final screenshots (regenerated with Arial body text) are in `raw/design/final-2026-12-29/`:
+`empty-laptop-1440.png`, `empty-phone-390.png`, `laptop-1440-top.png`, `laptop-1440-full.png`,
+`phone-390-top.png`, `phone-390-full.png`, `phone-320-long-name.png`, `phone-390-blank.png`.
+
+Phone review (2026-12-29): the student opened the live page on their phone. The mode line said
+**processor** and the detector found the object in **517 ms**. They liked the layout, found the text
+size comfortable, and asked for the text font to be changed to Arial. Checked locally after the
+change: body, controls, candidate rows and tips use Arial on Windows; Arimo loads on demand as the
+fallback for phones without Arial; canvas labels use the same stack; layout still has no overflow at
+1440, 390 and 320 px.
 
 Checked on the local server in Chromium (graphics card) and headless Chrome (processor):
 
@@ -128,3 +138,7 @@ Checked on the local server in Chromium (graphics card) and headless Chrome (pro
 - 2026-12-29: temporary direction pages were removed from `site/` (and excluded from the local
   commit) before publishing so the mockups and their copied test photo are not on the public site;
   their screenshots remain in `raw/design/directions-2026-12-29/`.
+- 2026-12-29: after the phone test (processor, 517 ms, layout liked, size comfortable), the student
+  asked to change the text font to Arial. Body and interface text switched from Archivo to Arial;
+  Arimo is loaded as the fallback where Arial is not installed; Bodoni Moda stays for the title,
+  score and italic band. Final screenshots regenerated.

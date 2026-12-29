@@ -61,9 +61,9 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [ ] Five private experiment photos tried in the browser; note how YOLO26n boxes differ from the
   Colab boxes
 - [ ] At least ten photographs tried; failures recorded in `wiki/lessons.md`
-- [ ] `node tools/check-site.mjs` passes; console clean
+- [x] `node tools/check-site.mjs` passes; console clean
 - [ ] README, AGPL-3.0 LICENSE, model/dataset credits, limits
-- [ ] Live site opened on phone; Actions run checked
+- [x] Live site opened on phone; Actions run checked
 
 ## Later
 

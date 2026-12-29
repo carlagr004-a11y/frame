@@ -224,3 +224,27 @@ research, data, train, build, test, publish, fix, decision.
   404 as intended.
 - Not yet checked: the live page on the student's real phone (layout, mode line, ms and score).
   The two-column laptop layout was checked locally at 1440 px before publishing.
+
+## [2026-12-29] test | Live Spread page checked on the student's phone
+
+- The student opened the live page on their phone. The detector ran on the **processor** (the
+  fallback already recorded for this phone) and found the object in **517 ms**.
+- Feedback: they like the layout, the text size is comfortable, and they want the text font changed
+  from Archivo to Arial. The live phone check for the Spread page is now complete.
+- Roadmap: Milestone 6 live-phone and check-site items ticked.
+
+## [2026-12-29] design | Reading and interface text changed to Arial
+
+- Changed `--sans` in `site/detect.html` to `Arial, "Arimo", "Helvetica Neue", Helvetica, sans-serif`
+  and removed Archivo from the Google Fonts request. Added Arimo (OFL, metrically compatible with
+  Arial) as the fallback for phones without Arial, such as Android; on Windows Arial is used and
+  Arimo stays unloaded. Bodoni Moda remains for the title, score and italic report band. Canvas
+  labels follow `--sans` through `readStyle()`, so the overlay uses the same font too.
+- Bumped the script cache-buster to `detect.js?v=10`; regenerated the final screenshots in
+  `raw/design/final-2026-12-29/` with Arial.
+- Checked: Google Fonts request returns 200 with Arimo and Bodoni Moda; computed font is Arial on
+  body, buttons, candidates and tips, Bodoni Moda on the title and score; `document.fonts.load`
+  loads Arimo on demand; local coffee report still gives 88 with 47.7/60 + 25/25 + 15/15 and four
+  tips, no console errors; layout checks at 1440, 390 and 320 px have no overflow or out-of-view
+  elements; `test-composition.mjs` 19/19; `check-site.mjs` passes.
+- Updated `wiki/design.md`, `wiki/project.md` and `wiki/roadmap.md`.
