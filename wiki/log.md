@@ -207,3 +207,20 @@ research, data, train, build, test, publish, fix, decision.
 - Milestone 5 is complete except the public example gallery, which waits for a photo with a
   documented licence. Next: publish and check the live page, then ask the student to try it on
   their phone.
+
+## [2026-12-29] publish | Spread design live and checked
+
+- Published commit `033d872` to `main`; the `Publish site` workflow succeeded (run 52547618986,
+  deploy job 19 s). Verified the live page https://carlagr004-a11y.github.io/frame/detect.html?v=9
+  in the in-app browser at an 834 px window: Bodoni Moda and Archivo loaded, warm paper and accent
+  tokens applied, empty state shown before loading.
+- Loaded the model on the live page (9.9 MB, graphics card) and uploaded `coffee.jpg`: status "3
+  objects found in 2454 ms on the graphics card. Candidate 1 is cup."; candidates 1 cup (pressed),
+  2 dining table, 3 spoon; score 88 / 100; breakdown 47.7/60 + 25.0/25 + 15.0/15; measurements
+  and four tips; caption "cup — coffee.jpg"; run meta "3 objects · 2454 ms"; section numbers 01–05;
+  no console errors. At 834 px the page is in its single-column layout, with no sideways scroll.
+- Checked the live files directly: `detect.js?v=9` contains the "Move the point" label and the
+  `--ov-*` overlay tokens, and `directions/a-spread.html` and `directions/coffee-photo.jpg` return
+  404 as intended.
+- Not yet checked: the live page on the student's real phone (layout, mode line, ms and score).
+  The two-column laptop layout was checked locally at 1440 px before publishing.
