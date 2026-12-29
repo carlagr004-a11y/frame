@@ -121,3 +121,34 @@ research, data, train, build, test, publish, fix, decision.
   after the first switch uses the processor. 617 ms is within the 5 s target in the specification.
 - Milestone 3 is complete. Next: Milestone 4, the main subject, tap correction and Rule of Thirds
   report.
+
+## [2026-12-29] build | Milestone 4: main subject, correction, Rule of Thirds and score
+
+- Wrote `site/composition.js` with the pure rules: box measurements, candidate ranking, nearest
+  thirds intersection, normalised distance, the 60 + 25 + 15 score, point mode, measurement text and
+  rule-based tips. Ranking uses detector confidence; the composition score never does.
+- Wrote `tools/test-composition.mjs` (19 checks). The recorded measurements from the five Colab
+  photographs reproduce the notebook table exactly: cow 81, modern building 62 (size and breathing
+  not judged), kingfisher 97, person 78, ancient building 62. The tests also cover ranking, point
+  mode, tips, and the frame-filling half credit. The five photographs themselves remain private and
+  were not run through the browser.
+- Rebuilt `site/detect.html` and `site/detect.js`: candidate buttons 1-3 (and up to 10 with Show
+  all), canvas hit-testing, point mode with no total, grid toggle, measurement line, breakdown with
+  reasons, tips, and a "How this is measured" panel.
+- Point mode works by tapping the photograph or with the keyboard: focus the photograph, move the
+  point with the arrow keys (Shift for larger steps), Home for the centre. In point mode every tap
+  moves the point, so a frame-filling box cannot trap the visitor; the candidate buttons return to a
+  box.
+- Overlay lines, badges and labels are sized in screen pixels, so they stay readable when a 1280 px
+  photograph is shown 262 px wide on a phone. The working copy is capped at 1280 px as specified.
+- Local browser checks: coffee photograph found cup, dining table and spoon; cup scored 88, table 62
+  with size and breathing marked "not judged"; a real bird photograph scored 87; a plain gradient
+  produced the no-detection state, and a point on the top-left intersection scored 60.0 / 60 with no
+  total. Console clean; `node tools/check-site.mjs` passes.
+- Checked a simulated 320 px page: no horizontal overflow after letting the file control wrap, and
+  the overlay stays legible at 262 px. Added a 20 MB file limit with a clear message while keeping
+  the previous report.
+- Fixed during testing: a photograph chosen before the model finished loading is now analysed when
+  the model becomes ready; the file control no longer overflows at 320 px; `?v=7` on the page script
+  avoids stale cached code.
+- Milestone 4 is complete. Next: Milestone 5, design directions with the student's references.

@@ -1,6 +1,6 @@
 # Project
 
-Status: 2026-12-04. Milestone 3 complete: YOLO26n detects in the browser on laptop and phone (the phone uses the processor fallback). Milestone 4, the composition report, is next.
+Status: 2026-12-29. Milestones 1-4 complete: detection, main-subject correction, Rule of Thirds overlay, score and tips run at `detect.html`. Milestone 5, the design and report, is next.
 
 Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
 Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)

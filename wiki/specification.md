@@ -90,8 +90,9 @@ Rules:
   made-up box would make the size and breathing-room measurements meaningless.
 - In point mode the page shows the grid, the subject point, the nearest intersection and the
   distance. It shows the placement points but no total score, and says which two parts could not be
-  measured. A later version may let the visitor drag a rough box; if that is built, a drawn box is
-  labelled as the visitor's own estimate.
+  measured. Once in point mode, every tap moves the point, even inside a detected box, so a box that
+  covers most of the frame cannot prevent correction. A later version may let the visitor drag a
+  rough box; if that is built, a drawn box is labelled as the visitor's own estimate.
 - The correction is always available, not only when detection fails.
 
 ## 7. Rule of Thirds geometry
@@ -202,6 +203,11 @@ strength. At most one tip per problem. Order: strength, placement, size, edges, 
 | Condition | Tip |
 |---|---|
 | `placement >= 48` | "Your subject sits close to the {nearest} intersection — {d} of the diagonal away. That is the strongest part of this frame." |
+| `placement < 48` and `0.08 <= a <= 0.40` | "The subject fills a comfortable part of the frame — neither lost nor crowded." |
+| `placement < 48`, `a < 0.90` and `m >= 0.03` | "The subject has breathing room: it does not touch an edge." |
+| `placement < 48` and `a >= 0.90` | "The subject fills the frame, so there is no doubt what the photograph is about." |
+| `placement < 48` and `a < 0.05` | "The subject is small in the frame, so the surroundings have room to give it a sense of place." |
+| `placement < 48` and none of the above | "The subject is clear enough to measure, which is where every composition starts." |
 | `d > 0.10` | "The subject is between thirds points. Try moving it nearer {nearest}, or centre it deliberately and let symmetry do the work." |
 | `a < 0.05` | "The subject is small in the frame. Move closer or crop, so it is clearly the subject." |
 | `0.40 <= a < 0.90` | "The subject fills much of the frame. A little more space around it would show where it is." |
@@ -211,6 +217,9 @@ strength. At most one tip per problem. Order: strength, placement, size, edges, 
 | no detections | "This model knows 80 everyday things: people, animals and common objects. It does not recognise buildings or architectural parts. Tap the subject to measure its placement." |
 | always | "A composition score is a rule of thumb. Your intention matters more than the number." |
 
+The strength rows are tried in the order shown, and exactly one strength is used. Then at most two
+problem tips follow, in the order placement, size, edges. The closing suggestion comes last. A normal
+report therefore has three or four tips; point mode has three, and the no-detection state has two.
 Tips use "try", "consider" and "could", never "you must" or "this is wrong". They never mention the
 model's confidence, which is not a measure of composition.
 

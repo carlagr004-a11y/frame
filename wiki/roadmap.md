@@ -38,12 +38,13 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 
 ## Milestone 4: main subject and Rule of Thirds
 
-- [ ] Heuristic ported to JavaScript
-- [ ] Tap-to-correct for candidate selection and no-detection photos
-- [ ] Subject box/marker, grid, intersections, nearest point and line drawn
-- [ ] Normalized distance and score breakdown computed
-- [ ] All five test photos checked against the notebook table
-- [ ] Model confidence kept separate from composition quality
+- [x] Heuristic ported to JavaScript (`site/composition.js`)
+- [x] Tap-to-correct for candidate selection and no-detection photos (buttons, canvas tap, keyboard point)
+- [x] Subject box/marker, grid, intersections, nearest point and line drawn
+- [x] Normalized distance and score breakdown computed
+- [x] Formula reproduces the notebook table for all five test photos (checked with the recorded
+  measurements; the photos stay private)
+- [x] Model confidence kept separate from composition quality
 
 ## Milestone 5: report and design
 
@@ -56,6 +57,8 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 ## Milestone 6: test, document, publish
 
 - [ ] Tested on Chrome/Edge and phone, WebGPU and WebAssembly
+- [ ] Five private experiment photos tried in the browser; note how YOLO26n boxes differ from the
+  Colab boxes
 - [ ] At least ten photographs tried; failures recorded in `wiki/lessons.md`
 - [ ] `node tools/check-site.mjs` passes; console clean
 - [ ] README, AGPL-3.0 LICENSE, model/dataset credits, limits
