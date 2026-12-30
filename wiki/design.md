@@ -167,8 +167,8 @@ Design decisions:
   pointer or arrow-key handling; the photo can only be swapped or the axis toggled. Study 01 keeps
   its crosshair and tab stop only while its own report is showing.
 
-Final screenshots in `raw/design/final-2026-12-29/` (the Study 01 screenshots were regenerated
-with the study switch present):
+Final screenshots in `raw/design/final-2026-12-29/` (regenerated 2026-12-30 with the individual,
+measured tips on `detect.html?v=13`):
 
 - `symmetry-empty-laptop-1440.png`, `symmetry-empty-phone-390.png`, `symmetry-empty-phone-320.png`
 - `symmetry-laptop-1440-top.png`, `symmetry-laptop-1440-full.png`,
@@ -209,6 +209,39 @@ processor, and the automated layout script):
   with 3 objects and cup chosen (3484 ms, graphics card); a second photo (bird) gave 42 in
   Symmetry and 87 in Study 01; axis toggle drew and cleared the overlay; no console errors or
   sideways scroll.
+- Phone feedback (2026-12-30): the study switch was easy to find and tap, the score and wording
+  worked well, and the measurement felt instant. The student likes the suggestions and that they
+  are theoretical, but finds them repetitive from photo to photo; they asked for individual,
+  photograph-specific suggestions alongside the theoretical ones, for both studies.
+
+Individual, measured tips checked locally on `detect.html?v=13` (2026-12-30):
+
+- Study 01 coffee: score 88 (3 objects, cup chosen, 47.7/60 + 25.0/25 + 15.0/15), four tips in the
+  new voice: covers 26.5% of the frame (comfortable size, 8–40%); nearest intersection top-left
+  0.136 of the diagonal away, move about 16% of the width left and 2% of the height up, or centre
+  deliberately; a strong-frame experiment line (total >= 80); reminder. Headless Chrome on the
+  processor: 388–405 ms; in-app graphics card: 5791 ms.
+- Study 01 point mode (blank photo, tap at 72% / 30%): 58.5/60, three tips; strength tip names
+  the top-right intersection and the 5% / 3% gap from the exact crossing. Point at the centre:
+  41.5/60, move about 17% left and 17% up. Blank photo with no detection: two tips.
+- Study 01 portrait mirror (400 x 600): model found one tiny "sports ball" (0.1% of the frame);
+  score 67 with the measured size tip (how many times wider and taller to reach 8%), general
+  size principle, reminder. The wording uses the linear factor sqrt(0.08 / area), not the area
+  factor, so it does not exaggerate the zoom needed.
+- Study 02 coffee without the model: score 58 (31.2/70 + 26.3/30, 6.2%), four tips: loose band;
+  right half brighter 42% against 35%, costs 3.7 of the 30 tone points; mirror line about 2% left
+  of centre, cropping about 5% off the right edge lifts the match from 0.45 to 0.56; reminder.
+  Measured 47 ms in-app (256 px sample with the shifted-axis search), 3–18 ms headless.
+- Study 02 synthetics: exactly mirrored coffee 100, four tips (35% both sides, every third 1.00);
+  flat white 100, three tips (band, low-detail, reminder; tone tip skipped at 30/30); portrait
+  mirror 100, four tips (29% both sides, every third 1.00); blank.png 47 (low-detail branch,
+  three tips). Axis toggle off/on redraws; study switch restores each study's own report, caption
+  and score. No horizontal overflow at 1440, 390 or 320 px; Study 02 canvas still has no tab stop.
+- Automated checks: `node tools/test-composition.mjs` 26/26, `node tools/test-symmetry.mjs`
+  17/17, `node tools/check-site.mjs` passes (site 9.6 MB); layout script at `v=13` regenerated
+  all screenshots and found no overflow or out-of-view elements at 1440, 390, 320 px; reduced
+  motion still removes transitions. In-app console clean; headless log only the known favicon
+  404.
 
 ## Decisions
 
@@ -237,3 +270,10 @@ processor, and the automated layout script):
   Study 01 detections never overwrite the active report; switching keeps the photograph and each
   study's own report, status, caption and overlay. Switching to Study 01 without the model keeps
   the photograph and asks for the model; with the model ready it analyses at once.
+- 2026-12-30: suggestions keep the general principles and add individual, measured advice for the
+  photograph in front of the reader, after phone feedback that the tips felt repetitive. Study 01
+  tips give direction and distance to the nearest intersection, the subject's area and edge
+  margins; Study 02 tips give which half is brighter and by how much, and either the best shifted
+  mirror line with the crop that centres it or the weakest third. Still four short steps in box
+  mode (three in point mode, two with no detection; Study 02 three or four), always ending with
+  the rule-of-thumb reminder; no wording treats the score as a verdict. Details in decision 0004.

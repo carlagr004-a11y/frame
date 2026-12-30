@@ -130,7 +130,10 @@ check('a brighter copy of the same mirror keeps mirror shapes but loses tone poi
   assert.equal(result.breakdown[0].points, '70.0 / 70');
   assert.equal(result.breakdown[1].points, '0.0 / 30');
   assert.match(result.breakdown[1].reason, /58\.8%/);
-  assert.match(result.tips[1], /brighter or differently coloured/);
+  assert.match(result.tips[1], /The right half is brighter/);
+  assert.match(result.tips[1], /82% average brightness against 24% on the left/);
+  assert.match(result.tips[1], /58\.8% tone difference/);
+  assert.match(result.tips[1], /all 30 tone points/);
   assert.match(result.measurement, /Mirror match: 1\.00 out of 1/);
   assert.match(result.measurement, /58\.8%/);
 });
@@ -150,8 +153,12 @@ check('mirrored gradients that run the opposite way score 0 for shapes and stay 
   assert.match(result.band, /asymmetric composition/);
   assert.equal(result.breakdown[0].points, '0.0 / 70');
   assert.equal(result.breakdown[1].points, '30.0 / 30');
-  assert.equal(result.tips.length, 3);
-  assert.match(result.tips[1], /overall light is fairly balanced/);
+  assert.equal(result.tips.length, 4);
+  assert.match(result.tips[1], /light is nearly balanced/);
+  assert.match(result.tips[1], /50% on the left and 50% on the right/);
+  assert.match(result.tips[1], /30\.0 of 30 tone points/);
+  assert.match(result.tips[2], /low all the way down the frame/);
+  assert.match(result.tips[2], /whole scene differs across the centre line/);
   assert.equal(result.tips.at(-1), CLOSING_TIP);
 });
 
@@ -188,7 +195,9 @@ check('one flat half and one textured half can balance tone but not shapes', () 
   assert.ok(result.tone > 0.99);
   assert.equal(result.total, 30);
   assert.match(result.band, /asymmetric composition/);
-  assert.match(result.tips[1], /overall light is fairly balanced, but the shapes do not mirror closely/);
+  assert.match(result.tips[1], /light is nearly balanced/);
+  assert.match(result.tips[1], /29\.9 of 30 tone points/);
+  assert.match(result.tips[2], /low all the way down the frame/);
 });
 
 check('every random test image gives a finite score between 0 and 100', () => {
@@ -208,6 +217,18 @@ check('every random test image gives a finite score between 0 and 100', () => {
     assert.ok(result.tone >= 0 && result.tone <= 1);
     assert.ok(Number.isFinite(result.detail));
     assert.ok(result.detail >= 0);
+    assert.ok(result.bands.length >= 1 && result.bands.length <= 3);
+    assert.ok(result.bands.every((band) => band.structure >= 0 && band.structure <= 1));
+    assert.ok(result.meanLeft >= 0 && result.meanLeft <= 1);
+    assert.ok(result.meanRight >= 0 && result.meanRight <= 1);
+    assert.ok(
+      result.axisShift === null ||
+        (Math.abs(result.axisShift.shift) >= 0.02 &&
+          result.axisShift.shift <= 0.08 &&
+          result.axisShift.shift >= -0.08 &&
+          result.axisShift.structure >= 0.3 &&
+          result.axisShift.improvement >= 0.05),
+    );
   }
 });
 
@@ -223,6 +244,8 @@ check('flipping an image left to right does not change its score', () => {
   assert.equal(flipped.total, original.total);
   close(flipped.structure, original.structure, 1e-9);
   close(flipped.toneDiff, original.toneDiff, 1e-9);
+  close(flipped.meanLeft, original.meanRight, 1e-9);
+  close(flipped.meanRight, original.meanLeft, 1e-9);
 });
 
 check('invalid input returns null', () => {
@@ -290,12 +313,71 @@ check('tips stay between three and four lines, end with the reminder and never s
     assert.ok(tips.every((tip) => !/you must/i.test(tip)));
     assert.equal(new Set(tips).size, tips.length);
   }
-  assert.match(buildSymmetryTips(cases[2])[1], /Line the camera up more exactly/);
+  assert.match(buildSymmetryTips(cases[2])[1], /light is (nearly|fairly) balanced/);
   assert.match(buildSymmetryTips(cases[3])[1], /brighter or differently coloured/);
-  assert.match(buildSymmetryTips(cases[4])[1], /Check that the main centre line/);
-  assert.match(buildSymmetryTips(cases[5])[1], /Look for a clear centre line/);
-  assert.match(buildSymmetryTips(cases[9])[1], /overall light is fairly balanced/);
-  assert.match(buildSymmetryTips(cases[9])[2], /Loose symmetry is often enough/);
+  assert.match(buildSymmetryTips(cases[3])[1], /costing 24\.0 of the 30 tone points/);
+  assert.match(buildSymmetryTips(cases[5])[2], /Look for a clear centre line/);
+  assert.match(buildSymmetryTips(cases[9])[0], /Loose symmetry is often enough/);
+  assert.match(buildSymmetryTips(cases[9])[1], /light is fairly balanced/);
+});
+
+check('similar brightness but different colour is named in the tone tip', () => {
+  const image = makeImage(8, 4, (x) => (x < 4 ? [255, 0, 0] : [0, 76, 0]));
+  const result = analyseSymmetry(image);
+  assert.equal(result.tips.length, 4);
+  assert.match(result.tips[1], /little light or dark detail/);
+  assert.match(result.tips[2], /similar brightness \(21% against 21%\) but differ in colour/);
+  assert.match(result.tips[2], /43\.3% tone difference/);
+  assert.match(result.tips[2], /costs 26\.0 of the 30 tone points/);
+  assert.equal(result.tips.at(-1), CLOSING_TIP);
+});
+
+check('the top, middle and bottom thirds are measured separately', () => {
+  const image = makeImage(16, 12, (x, y) => {
+    if (y < 8) {
+      const mirroredX = x < 8 ? x : 15 - x;
+      return pattern(mirroredX, y);
+    }
+    const v = (x * 97 + y * 53) % 256;
+    return [v, (v * 3) % 256, 255 - v];
+  });
+  const result = analyseSymmetry(image);
+  assert.deepEqual(result.bands.map((band) => band.name), ['top', 'middle', 'bottom']);
+  close(result.bands[0].structure, 1, 1e-9);
+  close(result.bands[1].structure, 1, 1e-9);
+  assert.ok(result.bands[2].structure < result.bands[0].structure - 0.15);
+  assert.equal(result.axisShift, null);
+  assert.match(result.tips[2], /strongest in the top third/);
+  assert.match(result.tips[2], /weakest in the bottom third/);
+  assert.match(result.tips[2], /cropping toward the top third/);
+});
+
+check('a shifted mirror line is found, described and flips with the photograph', () => {
+  const image = makeImage(64, 12, (x, y) => {
+    if (x < 8) {
+      const v = 40 + ((x * 29 + y * 11) % 60);
+      return [v, v, v];
+    }
+    const mirroredX = 71 - x; // mirror about column boundary 35.5
+    const base = Math.min(x, mirroredX);
+    const v = 30 + (((base - 8) * 23 + y * 41) % 200);
+    return [v, 255 - v, (v * 2) % 256];
+  });
+  const result = analyseSymmetry(image);
+  assert.ok(result.axisShift);
+  assert.equal(result.axisShift.columns, 4);
+  close(result.axisShift.shift, 4 / 64, 1e-9);
+  close(result.axisShift.structure, 1, 1e-9);
+  assert.ok(result.axisShift.improvement >= 0.05);
+  assert.match(result.tips[2], /mirror line sits about 6% of the width to the right of centre/);
+  assert.match(result.tips[2], /cropping about 13% off the left edge/);
+  assert.match(result.tips[2], /from 0\.29 to 1\.00/);
+
+  const flipped = analyseSymmetry(flipHorizontally(image));
+  assert.ok(flipped.axisShift);
+  assert.equal(flipped.axisShift.columns, -4);
+  assert.match(flipped.tips[2], /about 6% of the width to the left of centre/);
+  assert.match(flipped.tips[2], /cropping about 13% off the right edge/);
 });
 
 check('tips change at the same band thresholds as the label', () => {

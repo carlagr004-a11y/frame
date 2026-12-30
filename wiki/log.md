@@ -360,3 +360,49 @@ research, data, train, build, test, publish, fix, decision.
   Study 01 (1 bird, 87, 114 ms, crosshair and tab stop back), and back to Symmetry (42, default
   cursor, no tab stop), no console errors.
 - Roadmap: Study 02 live-check item ticked. Not yet checked: the live page on the student's phone.
+
+## [2026-12-30] test | Study 02 checked on the student's phone
+
+- The student tried the live page on their phone: the study switch was easy to find and tap, the
+  score and wording worked well, and the measurement was quite instant. They liked the suggestions
+  and that they are theoretical, but felt they repeat themselves from photo to photo. They asked
+  for individual, photograph-specific suggestions alongside the theoretical ones, for both Study 01
+  (Rule of Thirds) and Study 02 (Symmetry).
+- Plan agreed: keep the general/theoretical advice and add tips measured from the actual
+  photograph (directions and distances to a thirds crossing, edge margins and subject size for
+  Study 01; brightness difference with the brighter side, which third of the frame mirrors least,
+  and whether a slightly shifted mirror axis fits better for Study 02). Three or four tips per
+  report, always ending with the reminder that these are guides, not rules.
+- Phone check ticked in `wiki/roadmap.md`; the individual-tips work is the next unticked item.
+  Feedback also noted in `wiki/design.md` and `wiki/specification.md`.
+
+## [2026-12-30] build | Individual, measured tips for both studies
+
+- Phone feedback acted on: suggestions keep the general principle and add measurements from the
+  photograph on the plate. `site/composition.js` now returns edge gaps and the offset to the
+  nearest intersection and builds four measured tips in box mode (strength, up to two problems
+  in the order placement, size, edges, then second strength, experiment or general principle,
+  reminder). Placement problem now triggers at `placement < 48` (about `d > 0.134`); size at
+  `area < 0.08` or `>= 0.40`; all edges under 3% are named with their margins. Point mode has
+  three tips with the move direction; no detection has two.
+- `site/symmetry.js` now also measures average brightness per half, mirror match in the top,
+  middle and bottom thirds, and the best mirror axis shifted 2-8% of the width (kept when the
+  shifted match reaches 0.3 and improves by at least 0.05). Low-detail images keep three or four
+  tips; normal images give four: band line, measured tone tip (brighter side, %, points lost),
+  measured location tip (shifted axis with crop, else weakest/strongest third), closing reminder.
+- Tests extended: `node tools/test-composition.mjs` 26 checks, `node tools/test-symmetry.mjs`
+  17 checks, all pass; `node tools/check-site.mjs` passes (site 9.6 MB).
+- Local checks on `detect.html?v=13`: Study 01 coffee 88 (cup, 47.7/60 + 25.0/25 + 15.0/15),
+  four measured tips (covers 26.5%; nearest top-left 0.136 away, move about 16% left and 2% up;
+  strong-frame experiment; reminder); point mode at 72%/30% gives 58.5/60 with the 5% / 3% gap
+  to the top-right crossing; centred point 41.5/60 with 17% left and 17% up; blank photo no
+  detection two tips. Study 02 coffee 58 with four tips (right half brighter 42% vs 35%, 6.2%
+  difference costs 3.7 of 30; mirror line about 2% left, crop about 5% off the right edge would
+  lift the match 0.45 to 0.56), measured 47 ms in-app and 3-18 ms headless; mirrored coffee 100
+  (4 tips), flat white 100 (3 tips, low detail), portrait mirror 100 (4 tips), blank 47
+  (low-detail branch); axis toggle and study switching restore their own reports.
+- Layout script updated to `v=13`, regenerated screenshots in `raw/design/final-2026-12-29/`:
+  no overflow or out-of-view elements at 1440, 390, 320 px, reduced motion still clean, in-app
+  console clean (headless only the known favicon 404).
+- Specification sections 9 and 16, design, roadmap, index and decision note 0004 updated.
+  Not yet checked: live page after publishing and the student's phone with the new tips.

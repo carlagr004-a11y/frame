@@ -59,7 +59,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 
 - [x] Student chose mirror symmetry of the whole photograph around the vertical centre, switchable
   on the same page as Study 01
-- [x] Pure symmetry module `site/symmetry.js` and 14 checks in `tools/test-symmetry.mjs`
+- [x] Pure symmetry module `site/symmetry.js` and checks in `tools/test-symmetry.mjs` (14 at first, 17 with individual tips)
 - [x] Score 70 mirror shapes + 30 tone balance, bands, breakdown, measurement, 3-4 tips
 - [x] Study switch on `detect.html`: shared photograph, per-study copy/status/report, Symmetry
   works without a model
@@ -69,7 +69,13 @@ Tick an item only when it works and was checked. Add new items as they come up; 
   photos
 - [x] Wiki decision note 0003, specification (section 16) and design updated
 - [x] Live page checked after publishing (2026-12-30)
-- [ ] Tried on the student's phone (study switch, score and layout; timing with no model)
+- [x] Tried on the student's phone (2026-12-30): switch easy, score and wording clear, instant;
+  student asked for individual, photo-specific tips alongside the theoretical ones
+- [x] Individual tips alongside the general ones, for Study 01 and Study 02 (student request
+  2026-12-30): measured directions, sizes, edges, tone balance, weakest third and shifted axis;
+  26 composition checks and 17 symmetry checks pass; checked locally on `detect.html?v=13`
+- [ ] Live page with individual tips checked after publishing
+- [ ] Student tries the individual tips on their phone and says whether they feel specific enough
 
 ## Milestone 6: test, document, publish
 

@@ -22,6 +22,7 @@ This project's own memory. The agent keeps it current; `AGENTS.md` describes how
 - [decisions/0001-detection-strategy.md](decisions/0001-detection-strategy.md): YOLO26n with tap-to-correct; architecture detection later
 - [decisions/0002-composition-score.md](decisions/0002-composition-score.md): placement 60, size 25, breathing room 15
 - [decisions/0003-symmetry-study.md](decisions/0003-symmetry-study.md): Study 02 mirror symmetry on the same page, 70 mirror shapes + 30 tone balance, no model
+- [decisions/0004-individual-tips.md](decisions/0004-individual-tips.md): measured, photo-specific tips alongside the general principles for both studies
 
 ## Experiments
 

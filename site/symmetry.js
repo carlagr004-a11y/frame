@@ -24,54 +24,134 @@ export function symmetryBand(total) {
   return 'The two halves differ; this reads as an asymmetric composition.';
 }
 
-/**
- * Short advice for a symmetry score. Always ends with the reminder that symmetry is a choice, not
- * a rule. Kept to three or four sentences.
- */
-export function buildSymmetryTips(result) {
-  const { total, structure, tone, detail } = result;
-  const tips = [];
-  const heuristic = 'Symmetry is one compositional choice, not a rule. Off-centre and asymmetric photographs can be strong too.';
+const heuristic = 'Symmetry is one compositional choice, not a rule. Off-centre and asymmetric photographs can be strong too.';
 
-  if (total >= 85) {
-    tips.push('The left and right halves mirror each other closely — a strong symmetrical frame.');
-    if (detail < 0.03) {
-      tips.push('There is little light or dark detail to mirror; symmetry is easiest to see when shapes cross the centre.');
-    } else {
-      tips.push('Keep the camera square to the centre line; a small sideways step or tilt breaks the mirror.');
+/** Measured tone advice: average brightness per half, which half is brighter, and points lost. */
+function toneTip({ toneDiff, tonePoints, meanLeft, meanRight }) {
+  const points = clamp(finite(tonePoints, 0), 0, TONE_POINTS);
+  const lost = TONE_POINTS - points;
+  const diffPct = (clamp(finite(toneDiff, 0), 0, 1) * 100).toFixed(1);
+  const hasMeans = Number.isFinite(meanLeft) && Number.isFinite(meanRight);
+  const l = hasMeans ? Math.round(clamp(meanLeft, 0, 1) * 100) : 0;
+  const r = hasMeans ? Math.round(clamp(meanRight, 0, 1) * 100) : 0;
+
+  if (points >= TONE_POINTS - 3) {
+    if (hasMeans) {
+      return `The light is nearly balanced: average brightness is ${l}% on the left and ${r}% on the right (${diffPct}% tone difference), keeping ${points.toFixed(1)} of ${TONE_POINTS} tone points.`;
     }
-  } else if (total >= 70) {
-    tips.push('The halves echo each other well, with differences that keep the frame from feeling mechanical.');
-    if (structure < 0.7) {
-      tips.push('Line the camera up more exactly with the centre of the scene to strengthen the mirror.');
-    } else if (tone < 0.65) {
-      tips.push('The shapes mirror well, but one half is brighter or differently coloured. Balancing the light would even out the tones.');
-    } else {
-      tips.push('Check that the main centre line sits in the middle of the frame; small shifts weaken the symmetry.');
-    }
-  } else if (total >= 50) {
-    tips.push('The left and right halves echo each other in part, which can read as loose symmetry.');
-    if (tone < 0.5 && structure >= 0.55) {
-      tips.push('The shapes echo each other, but one side is brighter or differently coloured. Try balancing the light or cropping to even out the tones.');
-    } else if (structure < 0.55) {
-      tips.push('Look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it.');
-    } else {
-      tips.push('A small shift of viewpoint or a crop to the part that repeats could tighten the match.');
-    }
-  } else {
-    tips.push('The two halves are clearly different, which can give an asymmetric frame direction and energy.');
-    if (structure < 0.45 && tone < 0.65) {
-      tips.push('If symmetry was intended, look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it.');
-    } else if (structure < 0.55) {
-      tips.push('The overall light is fairly balanced, but the shapes do not mirror closely. Move to the centre of the scene or crop to the part that repeats.');
-    } else {
-      tips.push('The shapes echo each other, but one side is brighter or differently coloured. Try balancing the light or cropping to even out the tones.');
-    }
-    if (total >= 40) {
-      tips.push('Loose symmetry is often enough: reflections, shadows and real scenes rarely match exactly.');
-    }
+    return `The overall light is fairly balanced (${diffPct}% tone difference), keeping ${points.toFixed(1)} of ${TONE_POINTS} tone points.`;
   }
 
+  const loss = lost >= TONE_POINTS - 0.05
+    ? `all ${TONE_POINTS} tone points`
+    : `${lost.toFixed(1)} of the ${TONE_POINTS} tone points`;
+
+  if (hasMeans) {
+    if (Math.abs(meanLeft - meanRight) < 0.02) {
+      return `The halves have similar brightness (${l}% against ${r}%) but differ in colour, a ${diffPct}% tone difference that costs ${loss}; matching the colour and light on both sides could recover them.`;
+    }
+    const leftBrighter = meanLeft > meanRight;
+    return `The ${leftBrighter ? 'left' : 'right'} half is brighter: about ${leftBrighter ? l : r}% average brightness against ${leftBrighter ? r : l}% on the ${leftBrighter ? 'right' : 'left'}, a ${diffPct}% tone difference that costs ${loss}. Balancing the light across the centre line could recover them.`;
+  }
+  return `One half is brighter or differently coloured (${diffPct}% tone difference), costing ${loss}; balancing the light or colour could recover them.`;
+}
+
+/** Measured shape advice: a better mirror line if one exists, otherwise the weakest third. */
+function locationTip({ structure, axisShift, bands }) {
+  if (
+    axisShift &&
+    Number.isFinite(axisShift.shift) &&
+    axisShift.shift !== 0 &&
+    Number.isFinite(axisShift.structure)
+  ) {
+    const toRight = axisShift.shift > 0;
+    const shiftPct = Math.max(1, Math.round(Math.abs(axisShift.shift) * 100));
+    const cropPct = Math.max(2, Math.round(Math.abs(axisShift.shift) * 200));
+    return `The mirror line sits about ${shiftPct}% of the width to the ${toRight ? 'right' : 'left'} of centre: cropping about ${cropPct}% off the ${toRight ? 'left' : 'right'} edge would centre it and could lift the mirror match from ${structure.toFixed(2)} to ${axisShift.structure.toFixed(2)}.`;
+  }
+
+  const validBands = (Array.isArray(bands) ? bands : []).filter(
+    (band) => band && Number.isFinite(band.structure) && typeof band.name === 'string',
+  );
+  if (validBands.length > 0) {
+    let weakest = validBands[0];
+    let strongest = validBands[0];
+    for (const band of validBands) {
+      if (band.structure < weakest.structure) weakest = band;
+      if (band.structure > strongest.structure) strongest = band;
+    }
+    const weak = weakest.structure.toFixed(2);
+    const strong = strongest.structure.toFixed(2);
+    if (strongest.structure - weakest.structure >= 0.15) {
+      return `The mirror is strongest in the ${strongest.name} third (match ${strong}) and weakest in the ${weakest.name} third (${weak}); recomposing the ${weakest.name} third or cropping toward the ${strongest.name} third would strengthen the overall mirror.`;
+    }
+    if (structure >= 0.85) {
+      return `Every third of the frame mirrors closely (match ${weak} to ${strong}), so the symmetry runs through the full height rather than one feature.`;
+    }
+    if (structure < 0.5) {
+      return `The mirror match is low all the way down the frame (the thirds range from ${weak} to ${strong}), so no single band is the weak point; the whole scene differs across the centre line.`;
+    }
+    return `The mirror match is fairly even from top to bottom (the thirds range from ${weak} to ${strong}), so no single band is the weak point; a crop to the part that repeats could tighten it.`;
+  }
+
+  if (structure < 0.55) {
+    return 'Look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it.';
+  }
+  return 'A small shift of viewpoint or a crop to the part that repeats could tighten the match.';
+}
+
+/**
+ * Three or four short tips for a symmetry score. The first names the general band, the middle
+ * tips are measured from this photograph (tone balance and the mirror line or weakest third),
+ * and the closing reminder that symmetry is a choice, not a rule, is always last.
+ */
+export function buildSymmetryTips(result) {
+  const {
+    total = 0,
+    structure = 0,
+    tone = 0,
+    detail = 1,
+    meanLeft,
+    meanRight,
+    bands = [],
+    axisShift = null,
+  } = result;
+  const toneDiff = Number.isFinite(result.toneDiff)
+    ? result.toneDiff
+    : (1 - clamp(finite(tone), 0, 1)) * 0.5;
+  const tonePoints = Number.isFinite(result.tonePoints)
+    ? result.tonePoints
+    : TONE_POINTS * clamp(finite(tone), 0, 1);
+
+  const tips = [];
+
+  // General principle for this band of scores.
+  if (total >= 85) {
+    tips.push('The left and right halves mirror each other closely — a strong symmetrical frame.');
+  } else if (total >= 70) {
+    tips.push('The halves echo each other well, with differences that keep the frame from feeling mechanical.');
+  } else if (total >= 50) {
+    tips.push('The left and right halves echo each other in part, which can read as loose symmetry.');
+  } else {
+    let line = 'The two halves are clearly different, which can give an asymmetric frame direction and energy.';
+    if (total >= 40) {
+      line += ' Loose symmetry is often enough: reflections, shadows and real scenes rarely match exactly.';
+    }
+    tips.push(line);
+  }
+
+  if (detail < 0.03) {
+    tips.push('There is little light or dark detail to mirror; symmetry is easiest to see when shapes cross the centre.');
+    if (tonePoints < TONE_POINTS - 3) {
+      tips.push(toneTip({ toneDiff, tonePoints, meanLeft, meanRight }));
+    }
+    tips.push(heuristic);
+    return tips.slice(0, 4);
+  }
+
+  // Individual tips measured from this photograph: tone balance first, then the mirror line.
+  tips.push(toneTip({ toneDiff, tonePoints, meanLeft, meanRight }));
+  tips.push(locationTip({ structure, axisShift, bands }));
   tips.push(heuristic);
   return tips.slice(0, 4);
 }
@@ -100,9 +180,91 @@ export function symmetryMeasurement(result) {
   );
 }
 
+const BAND_NAMES = ['top', 'middle', 'bottom'];
+
+/** The mirror-shape score from luminance sums, using the same flat and correlation rules. */
+function structureFromSums(count, sumLeft, sumRight, sumLeft2, sumRight2, sumProduct) {
+  if (count < 1) return 0;
+  const meanLeft = sumLeft / count;
+  const meanRight = sumRight / count;
+  const varLeft = Math.max(0, sumLeft2 / count - meanLeft * meanLeft);
+  const varRight = Math.max(0, sumRight2 / count - meanRight * meanRight);
+  const epsilon = 1e-8;
+  if (varLeft <= epsilon && varRight <= epsilon) {
+    // Both halves are flat: equal tones mirror perfectly, opposite tones do not.
+    return clamp(1 - Math.abs(meanLeft - meanRight) / 0.35, 0, 1);
+  }
+  if (varLeft <= epsilon || varRight <= epsilon) return 0;
+  const covariance = sumProduct / count - meanLeft * meanRight;
+  return clamp(covariance / Math.sqrt(varLeft * varRight), 0, 1);
+}
+
+/**
+ * Mirror-shape score with the axis moved `offsetColumns` columns (+ right, - left). The
+ * comparison uses the widest equal span on both sides of the shifted axis, which is the same as
+ * cropping twice the shift off the opposite edge and re-checking.
+ */
+function structureForShift(lumaData, width, height, offsetColumns) {
+  const axis = (width - 1) / 2 + offsetColumns;
+  const leftCount = Math.ceil(axis);
+  const rightCount = width - 1 - Math.floor(axis);
+  const span = Math.min(leftCount, rightCount);
+  if (span < 1) return null;
+  const startLeft = Math.ceil(axis) - span;
+  const reflected = width - 1 + 2 * offsetColumns; // 2 * axis, always an integer
+  let count = 0;
+  let sumLeft = 0;
+  let sumRight = 0;
+  let sumLeft2 = 0;
+  let sumRight2 = 0;
+  let sumProduct = 0;
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let i = 0; i < span; i += 1) {
+      const lumL = lumaData[row + startLeft + i];
+      const lumR = lumaData[row + reflected - (startLeft + i)];
+      count += 1;
+      sumLeft += lumL;
+      sumRight += lumR;
+      sumLeft2 += lumL * lumL;
+      sumRight2 += lumR * lumR;
+      sumProduct += lumL * lumR;
+    }
+  }
+  return structureFromSums(count, sumLeft, sumRight, sumLeft2, sumRight2, sumProduct);
+}
+
+/**
+ * Look for a mirror axis shifted a little left or right of centre. A shift only counts if it is
+ * at least 2% of the width, improves the mirror-shape score by at least 0.05, and the shifted
+ * match itself reaches 0.3, so noise is not reported as an axis.
+ */
+function findAxisShift(lumaData, width, height, baseStructure) {
+  const minColumns = Math.max(1, Math.ceil(width * 0.02 - 1e-9));
+  const maxColumns = Math.floor(width * 0.08 + 1e-9);
+  if (minColumns > maxColumns) return null;
+  let best = null;
+  for (let columns = minColumns; columns <= maxColumns; columns += 1) {
+    for (const sign of [1, -1]) {
+      const offset = columns * sign;
+      const shifted = structureForShift(lumaData, width, height, offset);
+      if (shifted === null) continue;
+      if (!best || shifted > best.structure + 1e-9) {
+        best = { columns: offset, shift: offset / width, structure: shifted };
+      }
+    }
+  }
+  if (!best) return null;
+  const improvement = best.structure - baseStructure;
+  if (best.structure < 0.3 || improvement < 0.05) return null;
+  return { ...best, improvement };
+}
+
 /**
  * Analyse a small RGBA image for left/right mirror symmetry around the vertical centre line.
- * Odd widths ignore the middle column. Returns null if there are fewer than two columns.
+ * Odd widths ignore the middle column. Also measures average brightness per half, the mirror
+ * match in the top, middle and bottom thirds, and whether a slightly shifted axis fits better.
+ * Returns null if there are fewer than two columns.
  * @param {{ data: ArrayLike<number>, width: number, height: number }} imageData
  */
 export function analyseSymmetry(imageData) {
@@ -111,6 +273,16 @@ export function analyseSymmetry(imageData) {
   const height = Math.floor(finite(imageData?.height));
   const half = Math.floor(width / 2);
   if (!data || half < 1 || height < 1 || data.length < width * height * 4) return null;
+
+  // Luminance for every pixel once; the shifted-axis search reads it repeatedly.
+  const lumaData = new Float64Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      const i = (row + x) * 4;
+      lumaData[row + x] = luma(finite(data[i]), finite(data[i + 1]), finite(data[i + 2]));
+    }
+  }
 
   let count = 0;
   let sumLeft = 0;
@@ -125,8 +297,21 @@ export function analyseSymmetry(imageData) {
   let rightG = 0;
   let rightB = 0;
 
+  // The horizontal thirds, for the measured "weakest third" tip.
+  const bandEnds = [Math.floor(height / 3), Math.floor((2 * height) / 3)];
+  const bandStats = BAND_NAMES.map((name) => ({
+    name,
+    count: 0,
+    sumLeft: 0,
+    sumRight: 0,
+    sumLeft2: 0,
+    sumRight2: 0,
+    sumProduct: 0,
+  }));
+
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
+    const band = y < bandEnds[0] ? bandStats[0] : y < bandEnds[1] ? bandStats[1] : bandStats[2];
     for (let x = 0; x < half; x += 1) {
       const li = (row + x) * 4;
       const ri = (row + width - 1 - x) * 4;
@@ -136,8 +321,8 @@ export function analyseSymmetry(imageData) {
       const rR = finite(data[ri]);
       const gR = finite(data[ri + 1]);
       const bR = finite(data[ri + 2]);
-      const lumL = luma(rL, gL, bL);
-      const lumR = luma(rR, gR, bR);
+      const lumL = lumaData[row + x];
+      const lumR = lumaData[row + width - 1 - x];
 
       count += 1;
       sumLeft += lumL;
@@ -151,6 +336,13 @@ export function analyseSymmetry(imageData) {
       rightR += rR;
       rightG += gR;
       rightB += bR;
+
+      band.count += 1;
+      band.sumLeft += lumL;
+      band.sumRight += lumR;
+      band.sumLeft2 += lumL * lumL;
+      band.sumRight2 += lumR * lumR;
+      band.sumProduct += lumL * lumR;
     }
   }
 
@@ -158,18 +350,20 @@ export function analyseSymmetry(imageData) {
   const meanRight = sumRight / count;
   const varLeft = Math.max(0, sumLeft2 / count - meanLeft * meanLeft);
   const varRight = Math.max(0, sumRight2 / count - meanRight * meanRight);
-  const epsilon = 1e-8;
-
-  let structure;
-  if (varLeft <= epsilon && varRight <= epsilon) {
-    // Both halves are flat: equal tones mirror perfectly, opposite tones do not.
-    structure = clamp(1 - Math.abs(meanLeft - meanRight) / 0.35, 0, 1);
-  } else if (varLeft <= epsilon || varRight <= epsilon) {
-    structure = 0;
-  } else {
-    const covariance = sumProduct / count - meanLeft * meanRight;
-    structure = clamp(covariance / Math.sqrt(varLeft * varRight), 0, 1);
-  }
+  const structure = structureFromSums(count, sumLeft, sumRight, sumLeft2, sumRight2, sumProduct);
+  const bands = bandStats
+    .filter((band) => band.count > 0)
+    .map((band) => ({
+      name: band.name,
+      structure: structureFromSums(
+        band.count,
+        band.sumLeft,
+        band.sumRight,
+        band.sumLeft2,
+        band.sumRight2,
+        band.sumProduct,
+      ),
+    }));
 
   const meanColour = (r, g, b) => [r / count / 255, g / count / 255, b / count / 255];
   const colourLeft = meanColour(leftR, leftG, leftB);
@@ -185,6 +379,7 @@ export function analyseSymmetry(imageData) {
   const tonePoints = TONE_POINTS * tone;
   const total = Math.round(clamp(structurePoints + tonePoints, 0, 100));
   const detail = Math.sqrt((varLeft + varRight) / 2);
+  const axisShift = findAxisShift(lumaData, width, height, structure);
 
   const result = {
     total,
@@ -195,6 +390,10 @@ export function analyseSymmetry(imageData) {
     structurePoints,
     tonePoints,
     band: symmetryBand(total),
+    meanLeft,
+    meanRight,
+    bands,
+    axisShift,
   };
   result.breakdown = symmetryBreakdown(result);
   result.tips = buildSymmetryTips(result);
