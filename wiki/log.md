@@ -462,3 +462,24 @@ research, data, train, build, test, publish, fix, decision.
   no overflow at 1440, 390, 320 px, reduced motion clean.
 - Wiki updated: specification sections 8, 9, 16 and 16.5-16.6, design (feedback, local check,
   decision), roadmap, index and decision note 0005. Not yet checked: live page and phone.
+
+## [2026-12-30] publish | Plain-language tips live and checked
+
+- Pushed commit `0515e55` ("Rewrite the tips in plain language with a warm opener") to `main`;
+  GitHub Actions "Publish site" run 52751092874 succeeded in 21 s.
+- Live check of https://carlagr004-a11y.github.io/frame/detect.html?v=14 (new in-app tab, 849 px):
+  the page loads `./detect.js?v=14`; live `composition.js?v=14` contains the warm opener and
+  `shareWords` amounts, `symmetry.js?v=14` contains the plain crop/opener wording and no
+  "tone points".
+- Study 02 live with `coffee.jpg` (no model): 58, 31.2/70 + 26.3/30, measured in 21 ms; four
+  plain tips: loose band; "It's a promising start, but you could even out the light: the right
+  half is clearly brighter than the left half..."; "You could also crop a small sliver off the
+  right edge to centre the mirror line: it sits a tiny bit to the left of centre..."; reminder.
+  No sideways scroll (849/849).
+- Study 01 live after switching and loading the model (graphics card, 3339 ms, 3 objects, cup):
+  88, 47.7/60 + 25.0/25 + 15.0/15; four plain tips: comfortable-share strength; "It's a very
+  strong start, but you could still move the subject about a sixth of the picture to the left and
+  a touch up to land on the top-left sweet spot..."; strong-frame experiment; reminder. No
+  console errors.
+- Roadmap: live-check item ticked. Waiting on the student to try the plain-language tips on their
+  phone.

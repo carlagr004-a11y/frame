@@ -272,6 +272,10 @@ Plain-language tips checked locally on `detect.html?v=14` (2026-12-30):
   `node tools/check-site.mjs` passes (site 9.6 MB). Layout script at `v=14` regenerated all
   screenshots in `raw/design/final-2026-12-29/`: no overflow at 1440, 390 or 320 px, long name
   fits, reduced motion clean, headless only the known favicon 404.
+- Live check (2026-12-30, commit `0515e55`, `detect.html?v=14`, 849 px): both live modules served
+  the plain wording; Symmetry coffee 58 with four plain tips in 21 ms; Study 01 coffee 88 after
+  loading the model (cup, 3 objects, 3339 ms, graphics card) with four plain tips; no console
+  errors or sideways scroll.
 
 ## Decisions
 
