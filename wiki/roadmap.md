@@ -74,7 +74,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [x] Individual tips alongside the general ones, for Study 01 and Study 02 (student request
   2026-12-30): measured directions, sizes, edges, tone balance, weakest third and shifted axis;
   26 composition checks and 17 symmetry checks pass; checked locally on `detect.html?v=13`
-- [ ] Live page with individual tips checked after publishing
+- [x] Live page with individual tips checked after publishing (2026-12-30, `detect.html?v=13`)
 - [ ] Student tries the individual tips on their phone and says whether they feel specific enough
 
 ## Milestone 6: test, document, publish

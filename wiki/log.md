@@ -406,3 +406,21 @@ research, data, train, build, test, publish, fix, decision.
   console clean (headless only the known favicon 404).
 - Specification sections 9 and 16, design, roadmap, index and decision note 0004 updated.
   Not yet checked: live page after publishing and the student's phone with the new tips.
+
+## [2026-12-30] publish | Individual, measured tips live and checked
+
+- Pushed commit `b4483d7` ("Add measured, photo-specific tips to both studies") to `main`;
+  GitHub Actions "Publish site" run 52745378468 succeeded.
+- Live check of https://carlagr004-a11y.github.io/frame/detect.html?v=13 (new in-app tab, 985 px
+  window): the HTML loads `./detect.js?v=13`, which imports `composition.js?v=13` and
+  `symmetry.js?v=13`; both live modules contain the measured wording (linear size factor and
+  shifted-axis tip).
+- Study 02 live with `coffee.jpg` (no model): 58, "Loose symmetry: the halves echo each other in
+  part.", 31.2/70 (0.45) + 26.3/30 (6.2%), four tips: loose band; right half brighter 42% vs 35%,
+  6.2% tone difference costs 3.7 of 30; mirror line about 2% left, crop about 5% off the right
+  edge lifts 0.45 to 0.56; reminder. Measured in 43 ms; no sideways scroll (985/985).
+- Study 01 live after switching: "Photograph ready. Load the model to analyse it."; the model
+  loaded and ran on the graphics card: 3 objects, cup chosen, 88, 47.7/60 + 25.0/25 + 15.0/15,
+  four measured tips (covers 26.5%; nearest top-left 0.136 away, move about 16% left and 2% up;
+  strong-frame experiment; reminder), 3235 ms. No console errors.
+- Roadmap: live-check item ticked. Waiting on the student to try the new tips on their phone.

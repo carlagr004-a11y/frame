@@ -345,8 +345,9 @@ pretending the number is the whole truth.
 
 Status: built and checked locally on 2026-12-29; live and checked on 2026-12-30
 (`detect.html?v=12`, commit `11fc731`). Individual, measured tips added 2026-12-30
-(`detect.html?v=13`). Pure maths in `site/symmetry.js`; page logic in `site/detect.js`;
-decisions in `wiki/decisions/0003-symmetry-study.md` and `0004-individual-tips.md`.
+(`detect.html?v=13`, commit `b4483d7`) and checked live. Pure maths in `site/symmetry.js`; page
+logic in `site/detect.js`; decisions in `wiki/decisions/0003-symmetry-study.md` and
+`0004-individual-tips.md`.
 
 ### 16.1 What it measures
 

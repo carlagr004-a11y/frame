@@ -242,6 +242,10 @@ Individual, measured tips checked locally on `detect.html?v=13` (2026-12-30):
   all screenshots and found no overflow or out-of-view elements at 1440, 390, 320 px; reduced
   motion still removes transitions. In-app console clean; headless log only the known favicon
   404.
+- Live check (2026-12-30, commit `b4483d7`, `detect.html?v=13`): live Symmetry coffee 58 with
+  four measured tips and 43 ms; live Study 01 coffee 88 (cup, 3 objects, 3235 ms, graphics card)
+  with four measured tips; no console errors or sideways scroll; `composition.js?v=13` and
+  `symmetry.js?v=13` both served with the measured wording.
 
 ## Decisions
 
