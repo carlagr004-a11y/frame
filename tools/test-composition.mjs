@@ -143,11 +143,13 @@ check('frame-filling boxes keep half credit for the two unjudged parts', () => {
   assert.equal(score.breathing, 7.5);
 });
 
-check('tips for a strong photograph name a strength and stay at four or fewer', () => {
+check('tips for a strong photograph name a strength in plain words and stay at four or fewer', () => {
   const score = scoreBox({ x1: 300, y1: 200, x2: 500, y2: 500 }, 1000, 800);
   const tips = buildTips({ mode: 'box', score });
   assert.ok(tips.length >= 3 && tips.length <= 4);
-  assert.match(tips[0], /intersection/);
+  assert.match(tips[0], /Your subject sits close to the top-left sweet spot/);
+  assert.match(tips[1], /^It's a very strong start, but you could still step a little closer or crop in slightly/);
+  assert.match(tips[2], /A strong frame like this can take small experiments/);
   assert.ok(tips.every((tip) => !/confidence/i.test(tip)));
 });
 
@@ -155,7 +157,9 @@ check('tips for a frame-filling box explain what was not judged', () => {
   const score = scoreBox({ x1: 0, y1: 0, x2: 1000, y2: 800 }, 1000, 800);
   const tips = buildTips({ mode: 'box', score });
   assert.ok(tips.length >= 3 && tips.length <= 4);
-  assert.ok(tips.some((tip) => /not judged/.test(tip)));
+  assert.match(tips[1], /^It's a good start, and you could move the subject/);
+  assert.match(tips[2], /^You could also pick a smaller box if only part of the scene is the subject/);
+  assert.match(tips[2], /not judged/);
 });
 
 check('point mode never shows a total and explains the missing parts', () => {
@@ -163,10 +167,16 @@ check('point mode never shows a total and explains the missing parts', () => {
   assert.equal(score.total, undefined);
   const tips = buildTips({ mode: 'point', score });
   assert.equal(tips.length, 3);
-  assert.match(tips[0], /Nearest intersection: top-right/);
-  assert.match(tips[0], /Moving the point about 16% of the frame width right and 17% of the height up/);
-  assert.match(tips[0], /or place it at the centre deliberately/);
-  assert.ok(tips.some((tip) => /Size and breathing room need a subject outline/.test(tip)));
+  assert.match(tips[0], /^It's a good start, and you could move the point about a sixth of the picture to the right and about a sixth of the way up to sit on the top-right sweet spot/);
+  assert.match(tips[0], /or place it at the centre on purpose/);
+  assert.ok(tips.some((tip) => /Size and breathing room need an outline around the subject/.test(tip)));
+  assert.match(tips[2], /rule of thumb/);
+});
+
+check('a point right on a sweet spot is praised without any suggestion', () => {
+  const score = scorePoint({ x: 1000 / 3, y: 800 / 3 }, 1000, 800);
+  const tips = buildTips({ mode: 'point', score });
+  assert.match(tips[0], /^Your point sits right on the top-left sweet spot — one of the strongest places to put it\.$/);
   assert.match(tips[2], /rule of thumb/);
 });
 
@@ -206,45 +216,42 @@ check('nearest third reports the move needed to reach it', () => {
   close(nearest.offsetY, -30 / 600, 0.0001);
 });
 
-check('measured tips give directions, a size factor and the closest edge', () => {
+check('measured tips give directions, a size factor and the closest edge in plain words', () => {
   const score = scoreBox({ x1: 400, y1: 300, x2: 600, y2: 400 }, 1000, 800);
   const tips = buildTips({ mode: 'box', score });
   assert.equal(tips.length, 4);
-  assert.match(tips[0], /breathing room/);
-  assert.match(tips[0], /closest side is the top, 37\.5% of the frame height away/);
-  assert.match(tips[1], /Nearest intersection: top-right/);
-  assert.match(tips[1], /Moving the subject about 17% of the frame width right and 10% of the height up/);
-  assert.match(tips[1], /or centre it deliberately/);
-  assert.match(tips[2], /2\.5% of the frame/);
-  assert.match(tips[2], /8–40% range/);
-  assert.match(tips[2], /about 1\.8 times wider and taller/);
+  assert.match(tips[0], /breathing room on every side — the closest is the top edge/);
+  assert.match(tips[1], /^It's a good start, and you could move the subject about a sixth of the picture to the right and about a tenth of the way up to land on the top-right sweet spot/);
+  assert.match(tips[1], /or centre it on purpose/);
+  assert.match(tips[2], /^You could also move closer or crop in so the subject appears about 1\.8 times wider and taller/);
   assert.match(tips[3], /rule of thumb/);
 });
 
-check('measured tips name each tight edge with its margin', () => {
+check('measured tips name each tight edge', () => {
   const score = scoreBox({ x1: 10, y1: 600, x2: 400, y2: 790 }, 1000, 800);
   const tips = buildTips({ mode: 'box', score });
   assert.equal(tips.length, 4);
-  assert.match(tips[0], /covers 9\.3% of the frame/);
-  assert.match(tips[1], /bottom-left/);
-  assert.match(tips[1], /about 13% of the frame width right and 20% of the height up/);
+  assert.match(tips[0], /takes up a comfortable share of the picture/);
+  assert.match(
+    tips[1],
+    /^It's a good start, and you could move the subject about a tenth of the picture to the right and about a fifth of the way up to land on the bottom-left sweet spot/,
+  );
   assert.match(
     tips[2],
-    /tight to the left edge \(1\.0% of the frame width\) and the bottom edge \(1\.2% of the frame height\)/,
+    /^You could also give the subject a little more room at the left edge and the bottom edge/,
   );
-  assert.match(tips[2], /unless the tight crop is intentional/);
+  assert.match(tips[2], /unless the tight crop is on purpose/);
   assert.match(tips[3], /rule of thumb/);
 });
 
-check('a comfortable frame uses a second measured strength and the experiment tip', () => {
+check('a comfortable frame uses a second measured strength and the keep-this-framing tip', () => {
   const score = scoreBox({ x1: 183.33, y1: 106.67, x2: 483.33, y2: 426.67 }, 1000, 800);
   assert.equal(score.total, 100);
   const tips = buildTips({ mode: 'box', score });
   assert.equal(tips.length, 4);
-  assert.match(tips[0], /top-left intersection/);
-  assert.match(tips[1], /12\.0% of the frame/);
-  assert.match(tips[1], /13\.3% of the height clear at the top edge/);
-  assert.match(tips[2], /Keep this framing/);
+  assert.match(tips[0], /right on the top-left sweet spot/);
+  assert.match(tips[1], /It also takes up a comfortable share of the picture and leaves a little space along the top edge, the closest side/);
+  assert.match(tips[2], /^Keep this framing — it works\. If you want to experiment/);
   assert.match(tips[3], /rule of thumb/);
 });
 
@@ -253,10 +260,38 @@ check('a single size problem below 80 keeps the general principle', () => {
   assert.equal(score.total, 79);
   const tips = buildTips({ mode: 'box', score });
   assert.equal(tips.length, 4);
-  assert.match(tips[0], /top-left intersection/);
-  assert.match(tips[1], /70\.0% of the frame, above the 8–40% range/);
-  assert.match(tips[2], /8–40% size range is a guide/);
+  assert.match(tips[0], /top-left sweet spot/);
+  assert.match(tips[1], /^It's a good start, and you could take a step back or use a wider crop so more of the surroundings can be seen/);
+  assert.match(tips[2], /There is no single right size for a subject/);
   assert.match(tips[3], /rule of thumb/);
+});
+
+check('a very strong frame with one problem starts with the strong-start opener', () => {
+  const score = scoreBox({ x1: 173.33, y1: 0, x2: 493.33, y2: 533.33 }, 1000, 800);
+  assert.equal(score.total, 85);
+  const tips = buildTips({ mode: 'box', score });
+  assert.equal(tips.length, 4);
+  assert.match(tips[0], /right on the top-left sweet spot/);
+  assert.match(
+    tips[1],
+    /^It's a very strong start, but you could still give the subject a little more room at the top edge/,
+  );
+  assert.match(tips[2], /^A strong frame like this can take small experiments/);
+  assert.match(tips[3], /rule of thumb/);
+});
+
+check('the suggestion opener follows the score band', () => {
+  const workable = scoreBox({ x1: 500, y1: 0, x2: 620, y2: 150 }, 1000, 800);
+  assert.ok(workable.total >= 40 && workable.total < 60, `got total ${workable.total}`);
+  const workableTips = buildTips({ mode: 'box', score: workable });
+  assert.match(workableTips[1], /^It's a workable start, and you could /);
+  assert.match(workableTips[2], /^You could also /);
+
+  const tricky = scoreBox({ x1: 0, y1: 0, x2: 40, y2: 30 }, 1000, 800);
+  assert.ok(tricky.total < 40, `got total ${tricky.total}`);
+  const trickyTips = buildTips({ mode: 'box', score: tricky });
+  assert.match(trickyTips[1], /^It's a tricky frame, but you could /);
+  assert.match(trickyTips[2], /^You could also /);
 });
 
 check('every box report has three or four unique tips ending with the reminder', () => {
@@ -267,6 +302,8 @@ check('every box report has three or four unique tips ending with the reminder',
     { x1: 30, y1: 24, x2: 830, y2: 724 },
     { x1: 0, y1: 0, x2: 1000, y2: 800 },
     { x1: 300, y1: 200, x2: 500, y2: 500 },
+    { x1: 173.33, y1: 0, x2: 493.33, y2: 533.33 },
+    { x1: 0, y1: 0, x2: 40, y2: 30 },
   ];
   for (const box of boxes) {
     const tips = buildTips({ mode: 'box', score: scoreBox(box, 1000, 800) });
@@ -274,6 +311,35 @@ check('every box report has three or four unique tips ending with the reminder',
     assert.equal(new Set(tips).size, tips.length);
     assert.match(tips.at(-1), /^A composition score is a rule of thumb/);
     assert.ok(tips.every((tip) => !/confidence|you must|this is wrong/i.test(tip)));
+  }
+});
+
+check('tips stay plain: no percentages, diagonal distances or measurement numbers', () => {
+  const boxes = [
+    { x1: 400, y1: 300, x2: 600, y2: 400 },
+    { x1: 10, y1: 600, x2: 400, y2: 790 },
+    { x1: 183.33, y1: 106.67, x2: 483.33, y2: 426.67 },
+    { x1: 30, y1: 24, x2: 830, y2: 724 },
+    { x1: 0, y1: 0, x2: 1000, y2: 800 },
+    { x1: 300, y1: 200, x2: 500, y2: 500 },
+    { x1: 173.33, y1: 0, x2: 493.33, y2: 533.33 },
+    { x1: 0, y1: 0, x2: 40, y2: 30 },
+    { x1: 500, y1: 0, x2: 620, y2: 150 },
+  ];
+  const tips = boxes.flatMap((box) =>
+    buildTips({ mode: 'box', score: scoreBox(box, 1000, 800) }),
+  );
+  for (const point of [{ x: 510, y: 400 }, { x: 900, y: 700 }, { x: 1000 / 3, y: 800 / 3 }]) {
+    tips.push(...buildTips({ mode: 'point', score: scorePoint(point, 1000, 800) }));
+  }
+  tips.push(...buildTips({ mode: 'none' }));
+  for (const tip of tips) {
+    assert.ok(!/%/.test(tip), `unexpected percentage in: ${tip}`);
+    assert.ok(
+      !/diagonal|tone points|mirror match|out of 1|confidence|you must|this is wrong/i.test(tip),
+      `technical wording in: ${tip}`,
+    );
+    assert.ok(!/\d+\.\d{2,}/.test(tip), `too many decimals in: ${tip}`);
   }
 });
 

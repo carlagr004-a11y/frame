@@ -26,48 +26,92 @@ export function symmetryBand(total) {
 
 const heuristic = 'Symmetry is one compositional choice, not a rule. Off-centre and asymmetric photographs can be strong too.';
 
-/** Measured tone advice: average brightness per half, which half is brighter, and points lost. */
-function toneTip({ toneDiff, tonePoints, meanLeft, meanRight }) {
+/** Warm, honest start for the first individual suggestion, chosen by the score band. */
+function suggestionOpener(total) {
+  if (total >= 85) return "It's a very strong start, but you could still";
+  if (total >= 70) return "It's a good start, but you could";
+  if (total >= 50) return "It's a promising start, but you could";
+  return "It's a tricky picture to balance, but you could";
+}
+
+function brightnessWords(gap) {
+  const value = Math.abs(finite(gap));
+  if (value < 0.06) return 'a little';
+  if (value < 0.15) return 'clearly';
+  return 'much';
+}
+
+/**
+ * Measured tone advice in plain words: which half is brighter, or whether the halves differ in
+ * colour instead. Returns the text and whether it used the band-based opener, so the next
+ * suggestion can say "You could also ...".
+ */
+function toneTip({ tonePoints, meanLeft, meanRight }, total) {
   const points = clamp(finite(tonePoints, 0), 0, TONE_POINTS);
-  const lost = TONE_POINTS - points;
-  const diffPct = (clamp(finite(toneDiff, 0), 0, 1) * 100).toFixed(1);
   const hasMeans = Number.isFinite(meanLeft) && Number.isFinite(meanRight);
-  const l = hasMeans ? Math.round(clamp(meanLeft, 0, 1) * 100) : 0;
-  const r = hasMeans ? Math.round(clamp(meanRight, 0, 1) * 100) : 0;
 
   if (points >= TONE_POINTS - 3) {
     if (hasMeans) {
-      return `The light is nearly balanced: average brightness is ${l}% on the left and ${r}% on the right (${diffPct}% tone difference), keeping ${points.toFixed(1)} of ${TONE_POINTS} tone points.`;
+      return {
+        text: 'The light already feels balanced: the two halves are about as bright and as rich in colour as each other, which helps the mirror read clearly.',
+        openerUsed: false,
+      };
     }
-    return `The overall light is fairly balanced (${diffPct}% tone difference), keeping ${points.toFixed(1)} of ${TONE_POINTS} tone points.`;
+    return {
+      text: 'The overall light already feels well balanced between the two halves.',
+      openerUsed: false,
+    };
   }
 
-  const loss = lost >= TONE_POINTS - 0.05
-    ? `all ${TONE_POINTS} tone points`
-    : `${lost.toFixed(1)} of the ${TONE_POINTS} tone points`;
-
+  const opener = suggestionOpener(total);
   if (hasMeans) {
     if (Math.abs(meanLeft - meanRight) < 0.02) {
-      return `The halves have similar brightness (${l}% against ${r}%) but differ in colour, a ${diffPct}% tone difference that costs ${loss}; matching the colour and light on both sides could recover them.`;
+      return {
+        text: `${opener} match the colour on both sides: the two halves are about as bright as each other but differ in colour, which makes the mirror feel uneven. Adjusting the colour or white balance on one side while editing would bring them together.`,
+        openerUsed: true,
+      };
     }
     const leftBrighter = meanLeft > meanRight;
-    return `The ${leftBrighter ? 'left' : 'right'} half is brighter: about ${leftBrighter ? l : r}% average brightness against ${leftBrighter ? r : l}% on the ${leftBrighter ? 'right' : 'left'}, a ${diffPct}% tone difference that costs ${loss}. Balancing the light across the centre line could recover them.`;
+    const brighter = leftBrighter ? 'left' : 'right';
+    const darker = leftBrighter ? 'right' : 'left';
+    const degree = brightnessWords(meanLeft - meanRight);
+    return {
+      text: `${opener} even out the light: the ${brighter} half is ${degree} brighter than the ${darker} half. Darkening the brighter side or brightening the darker side while editing — or shading one side when you take the picture — would bring them closer.`,
+      openerUsed: true,
+    };
   }
-  return `One half is brighter or differently coloured (${diffPct}% tone difference), costing ${loss}; balancing the light or colour could recover them.`;
+  return {
+    text: `${opener} even out the light and colour across the centre line: one half is brighter or differently coloured than the other, and matching them would let the mirror read more clearly.`,
+    openerUsed: true,
+  };
 }
 
-/** Measured shape advice: a better mirror line if one exists, otherwise the weakest third. */
-function locationTip({ structure, axisShift, bands }) {
+/**
+ * Measured shape advice in plain words: a better mirror line if one exists, otherwise the
+ * weakest third, otherwise whether the mirror is even from top to bottom.
+ */
+function locationTip({ structure, axisShift, bands }, canAlso) {
+  const lead = (action) =>
+    canAlso
+      ? `You could also ${action}`
+      : `To make the mirror even stronger, you could ${action}`;
+
   if (
     axisShift &&
     Number.isFinite(axisShift.shift) &&
     axisShift.shift !== 0 &&
     Number.isFinite(axisShift.structure)
   ) {
+    const shift = Math.abs(axisShift.shift);
     const toRight = axisShift.shift > 0;
-    const shiftPct = Math.max(1, Math.round(Math.abs(axisShift.shift) * 100));
-    const cropPct = Math.max(2, Math.round(Math.abs(axisShift.shift) * 200));
-    return `The mirror line sits about ${shiftPct}% of the width to the ${toRight ? 'right' : 'left'} of centre: cropping about ${cropPct}% off the ${toRight ? 'left' : 'right'} edge would centre it and could lift the mirror match from ${structure.toFixed(2)} to ${axisShift.structure.toFixed(2)}.`;
+    const shiftWords = shift < 0.035 ? 'a tiny bit' : shift < 0.06 ? 'a little' : 'a fair bit';
+    const cropPct = shift * 200;
+    const strip = cropPct < 7 ? 'a small sliver' : cropPct < 11 ? 'a strip' : 'a wider strip';
+    const cropSide = toRight ? 'left' : 'right';
+    const axisSide = toRight ? 'right' : 'left';
+    return lead(
+      `crop ${strip} off the ${cropSide} edge to centre the mirror line: it sits ${shiftWords} to the ${axisSide} of centre, and moving it to the middle would let the two halves line up better.`,
+    );
   }
 
   const validBands = (Array.isArray(bands) ? bands : []).filter(
@@ -80,24 +124,28 @@ function locationTip({ structure, axisShift, bands }) {
       if (band.structure < weakest.structure) weakest = band;
       if (band.structure > strongest.structure) strongest = band;
     }
-    const weak = weakest.structure.toFixed(2);
-    const strong = strongest.structure.toFixed(2);
     if (strongest.structure - weakest.structure >= 0.15) {
-      return `The mirror is strongest in the ${strongest.name} third (match ${strong}) and weakest in the ${weakest.name} third (${weak}); recomposing the ${weakest.name} third or cropping toward the ${strongest.name} third would strengthen the overall mirror.`;
+      return lead(
+        `recompose the ${weakest.name} third or crop toward the ${strongest.name} third: the mirror works well in the ${strongest.name} third of the picture and least in the ${weakest.name} third.`,
+      );
     }
     if (structure >= 0.85) {
-      return `Every third of the frame mirrors closely (match ${weak} to ${strong}), so the symmetry runs through the full height rather than one feature.`;
+      return 'The mirror also holds up all the way from top to bottom — every third of the picture echoes across the centre, so the symmetry runs through the whole frame rather than resting on one feature.';
     }
     if (structure < 0.5) {
-      return `The mirror match is low all the way down the frame (the thirds range from ${weak} to ${strong}), so no single band is the weak point; the whole scene differs across the centre line.`;
+      return 'The mirror is faint all the way from top to bottom — no single part is the weak spot, the whole scene differs across the centre line. A clearer centre line in the scene, like a corridor, window or reflection, would help most.';
     }
-    return `The mirror match is fairly even from top to bottom (the thirds range from ${weak} to ${strong}), so no single band is the weak point; a crop to the part that repeats could tighten it.`;
+    return 'The mirror is fairly even from top to bottom, so no single part is the weak spot. Cropping to the part that repeats best could make it feel tighter.';
   }
 
   if (structure < 0.55) {
-    return 'Look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it.';
+    return canAlso
+      ? 'You could also look for a clearer centre line in the scene — a corridor, window or reflection — and line the camera up with it.'
+      : 'Look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it.';
   }
-  return 'A small shift of viewpoint or a crop to the part that repeats could tighten the match.';
+  return canAlso
+    ? 'You could also try a small shift of viewpoint, or a crop to the part that repeats best, to tighten the match.'
+    : 'A small shift of viewpoint or a crop to the part that repeats best could tighten the match.';
 }
 
 /**
@@ -116,9 +164,6 @@ export function buildSymmetryTips(result) {
     bands = [],
     axisShift = null,
   } = result;
-  const toneDiff = Number.isFinite(result.toneDiff)
-    ? result.toneDiff
-    : (1 - clamp(finite(tone), 0, 1)) * 0.5;
   const tonePoints = Number.isFinite(result.tonePoints)
     ? result.tonePoints
     : TONE_POINTS * clamp(finite(tone), 0, 1);
@@ -143,15 +188,17 @@ export function buildSymmetryTips(result) {
   if (detail < 0.03) {
     tips.push('There is little light or dark detail to mirror; symmetry is easiest to see when shapes cross the centre.');
     if (tonePoints < TONE_POINTS - 3) {
-      tips.push(toneTip({ toneDiff, tonePoints, meanLeft, meanRight }));
+      tips.push(toneTip({ tonePoints, meanLeft, meanRight }, total).text);
     }
     tips.push(heuristic);
     return tips.slice(0, 4);
   }
 
-  // Individual tips measured from this photograph: tone balance first, then the mirror line.
-  tips.push(toneTip({ toneDiff, tonePoints, meanLeft, meanRight }));
-  tips.push(locationTip({ structure, axisShift, bands }));
+  // Individual tips measured from this photograph, in plain words: tone balance first, then
+  // the mirror line. The band line above and the closing reminder stay general.
+  const toneAdvice = toneTip({ tonePoints, meanLeft, meanRight }, total);
+  tips.push(toneAdvice.text);
+  tips.push(locationTip({ structure, axisShift, bands }, toneAdvice.openerUsed));
   tips.push(heuristic);
   return tips.slice(0, 4);
 }

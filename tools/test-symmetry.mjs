@@ -130,10 +130,13 @@ check('a brighter copy of the same mirror keeps mirror shapes but loses tone poi
   assert.equal(result.breakdown[0].points, '70.0 / 70');
   assert.equal(result.breakdown[1].points, '0.0 / 30');
   assert.match(result.breakdown[1].reason, /58\.8%/);
-  assert.match(result.tips[1], /The right half is brighter/);
-  assert.match(result.tips[1], /82% average brightness against 24% on the left/);
-  assert.match(result.tips[1], /58\.8% tone difference/);
-  assert.match(result.tips[1], /all 30 tone points/);
+  assert.equal(result.tips.length, 4);
+  assert.match(
+    result.tips[1],
+    /^It's a good start, but you could even out the light: the right half is much brighter than the left half\./,
+  );
+  assert.match(result.tips[1], /Darkening the brighter side or brightening the darker side/);
+  assert.match(result.tips[2], /holds up all the way from top to bottom/);
   assert.match(result.measurement, /Mirror match: 1\.00 out of 1/);
   assert.match(result.measurement, /58\.8%/);
 });
@@ -154,10 +157,8 @@ check('mirrored gradients that run the opposite way score 0 for shapes and stay 
   assert.equal(result.breakdown[0].points, '0.0 / 70');
   assert.equal(result.breakdown[1].points, '30.0 / 30');
   assert.equal(result.tips.length, 4);
-  assert.match(result.tips[1], /light is nearly balanced/);
-  assert.match(result.tips[1], /50% on the left and 50% on the right/);
-  assert.match(result.tips[1], /30\.0 of 30 tone points/);
-  assert.match(result.tips[2], /low all the way down the frame/);
+  assert.match(result.tips[1], /light already feels balanced/);
+  assert.match(result.tips[2], /mirror is faint all the way from top to bottom/);
   assert.match(result.tips[2], /whole scene differs across the centre line/);
   assert.equal(result.tips.at(-1), CLOSING_TIP);
 });
@@ -195,9 +196,8 @@ check('one flat half and one textured half can balance tone but not shapes', () 
   assert.ok(result.tone > 0.99);
   assert.equal(result.total, 30);
   assert.match(result.band, /asymmetric composition/);
-  assert.match(result.tips[1], /light is nearly balanced/);
-  assert.match(result.tips[1], /29\.9 of 30 tone points/);
-  assert.match(result.tips[2], /low all the way down the frame/);
+  assert.match(result.tips[1], /light already feels balanced/);
+  assert.match(result.tips[2], /mirror is faint all the way from top to bottom/);
 });
 
 check('every random test image gives a finite score between 0 and 100', () => {
@@ -313,12 +313,15 @@ check('tips stay between three and four lines, end with the reminder and never s
     assert.ok(tips.every((tip) => !/you must/i.test(tip)));
     assert.equal(new Set(tips).size, tips.length);
   }
-  assert.match(buildSymmetryTips(cases[2])[1], /light is (nearly|fairly) balanced/);
+  assert.match(buildSymmetryTips(cases[2])[1], /light already feels (well )?balanced/);
+  assert.match(
+    buildSymmetryTips(cases[3])[1],
+    /^It's a good start, but you could even out the light and colour across the centre line/,
+  );
   assert.match(buildSymmetryTips(cases[3])[1], /brighter or differently coloured/);
-  assert.match(buildSymmetryTips(cases[3])[1], /costing 24\.0 of the 30 tone points/);
   assert.match(buildSymmetryTips(cases[5])[2], /Look for a clear centre line/);
   assert.match(buildSymmetryTips(cases[9])[0], /Loose symmetry is often enough/);
-  assert.match(buildSymmetryTips(cases[9])[1], /light is fairly balanced/);
+  assert.match(buildSymmetryTips(cases[9])[1], /light already feels (well )?balanced/);
 });
 
 check('similar brightness but different colour is named in the tone tip', () => {
@@ -326,9 +329,11 @@ check('similar brightness but different colour is named in the tone tip', () => 
   const result = analyseSymmetry(image);
   assert.equal(result.tips.length, 4);
   assert.match(result.tips[1], /little light or dark detail/);
-  assert.match(result.tips[2], /similar brightness \(21% against 21%\) but differ in colour/);
-  assert.match(result.tips[2], /43\.3% tone difference/);
-  assert.match(result.tips[2], /costs 26\.0 of the 30 tone points/);
+  assert.match(
+    result.tips[2],
+    /^It's a good start, but you could match the colour on both sides: the two halves are about as bright as each other but differ in colour/,
+  );
+  assert.match(result.tips[2], /Adjusting the colour or white balance on one side while editing/);
   assert.equal(result.tips.at(-1), CLOSING_TIP);
 });
 
@@ -347,9 +352,8 @@ check('the top, middle and bottom thirds are measured separately', () => {
   close(result.bands[1].structure, 1, 1e-9);
   assert.ok(result.bands[2].structure < result.bands[0].structure - 0.15);
   assert.equal(result.axisShift, null);
-  assert.match(result.tips[2], /strongest in the top third/);
-  assert.match(result.tips[2], /weakest in the bottom third/);
-  assert.match(result.tips[2], /cropping toward the top third/);
+  assert.match(result.tips[2], /recompose the bottom third or crop toward the top third/);
+  assert.match(result.tips[2], /works well in the top third of the picture and least in the bottom third/);
 });
 
 check('a shifted mirror line is found, described and flips with the photograph', () => {
@@ -369,15 +373,15 @@ check('a shifted mirror line is found, described and flips with the photograph',
   close(result.axisShift.shift, 4 / 64, 1e-9);
   close(result.axisShift.structure, 1, 1e-9);
   assert.ok(result.axisShift.improvement >= 0.05);
-  assert.match(result.tips[2], /mirror line sits about 6% of the width to the right of centre/);
-  assert.match(result.tips[2], /cropping about 13% off the left edge/);
-  assert.match(result.tips[2], /from 0\.29 to 1\.00/);
+  assert.match(result.tips[2], /crop a wider strip off the left edge to centre the mirror line/);
+  assert.match(result.tips[2], /sits a fair bit to the right of centre/);
+  assert.match(result.tips[2], /let the two halves line up better/);
 
   const flipped = analyseSymmetry(flipHorizontally(image));
   assert.ok(flipped.axisShift);
   assert.equal(flipped.axisShift.columns, -4);
-  assert.match(flipped.tips[2], /about 6% of the width to the left of centre/);
-  assert.match(flipped.tips[2], /cropping about 13% off the right edge/);
+  assert.match(flipped.tips[2], /crop a wider strip off the right edge to centre the mirror line/);
+  assert.match(flipped.tips[2], /sits a fair bit to the left of centre/);
 });
 
 check('tips change at the same band thresholds as the label', () => {
@@ -389,6 +393,124 @@ check('tips change at the same band thresholds as the label', () => {
   assert.match(clear[0], /echo each other well/);
   assert.match(loose[0], /echo each other in part/);
   assert.match(asymmetric[0], /clearly different/);
+});
+
+check('the first individual suggestion uses a warm opener chosen by the score band', () => {
+  const sample = (total) => buildSymmetryTips({ total, structure: 0.9, tone: 0.4, detail: 0.2 });
+  assert.match(sample(85)[1], /^It's a very strong start, but you could still even out the light and colour/);
+  assert.match(sample(84)[1], /^It's a good start, but you could even out the light and colour/);
+  assert.match(sample(69)[1], /^It's a promising start, but you could even out the light and colour/);
+  assert.match(sample(49)[1], /^It's a tricky picture to balance, but you could even out the light and colour/);
+  assert.match(sample(85)[2], /^You could also try a small shift of viewpoint/);
+});
+
+check('balanced light with a shifted mirror line suggests the crop directly', () => {
+  const tips = buildSymmetryTips({
+    total: 85,
+    structure: 0.9,
+    tone: 1,
+    detail: 0.2,
+    meanLeft: 0.5,
+    meanRight: 0.5,
+    axisShift: { columns: 2, shift: 0.03, structure: 0.95 },
+  });
+  assert.match(tips[1], /^The light already feels balanced/);
+  assert.match(
+    tips[2],
+    /^To make the mirror even stronger, you could crop a small sliver off the left edge to centre the mirror line: it sits a tiny bit to the right of centre/,
+  );
+});
+
+check('the crop suggestion scales its plain wording with the size of the shift', () => {
+  const strip = buildSymmetryTips({
+    total: 80,
+    structure: 0.9,
+    tone: 1,
+    detail: 0.2,
+    axisShift: { columns: 3, shift: 0.04, structure: 0.95 },
+  });
+  assert.match(strip[2], /crop a strip off the left edge/);
+  assert.match(strip[2], /sits a little to the right of centre/);
+  const wider = buildSymmetryTips({
+    total: 80,
+    structure: 0.9,
+    tone: 1,
+    detail: 0.2,
+    axisShift: { columns: 4, shift: 0.065, structure: 0.95 },
+  });
+  assert.match(wider[2], /crop a wider strip off the left edge/);
+  assert.match(wider[2], /sits a fair bit to the right of centre/);
+});
+
+check('tips stay plain: no digits, percentages or measurement words', () => {
+  const samples = [
+    { total: 95, structure: 0.98, tone: 0.88, detail: 0.2 },
+    { total: 100, structure: 1, tone: 1, detail: 0.0 },
+    { total: 75, structure: 0.62, tone: 0.95, detail: 0.2 },
+    { total: 75, structure: 0.95, tone: 0.2, detail: 0.2 },
+    { total: 60, structure: 0.4, tone: 0.9, detail: 0.2 },
+    { total: 45, structure: 0.8, tone: 0.1, detail: 0.2 },
+    {
+      total: 90,
+      structure: 1,
+      tone: 0.857,
+      detail: 0.2,
+      tonePoints: 25.7,
+      meanLeft: 0.24,
+      meanRight: 0.82,
+    },
+    {
+      total: 74,
+      structure: 0.7,
+      tone: 0.133,
+      detail: 0.01,
+      tonePoints: 4,
+      meanLeft: 0.21,
+      meanRight: 0.21,
+    },
+    {
+      total: 60,
+      structure: 0.5,
+      tone: 0.85,
+      detail: 0.2,
+      tonePoints: 25.5,
+      bands: [
+        { name: 'top', structure: 1 },
+        { name: 'middle', structure: 1 },
+        { name: 'bottom', structure: 0.03 },
+      ],
+    },
+    {
+      total: 80,
+      structure: 0.9,
+      tone: 1,
+      detail: 0.2,
+      axisShift: { columns: 4, shift: 0.065, structure: 0.95 },
+    },
+  ];
+  const images = [
+    mirroredFromHalf(16, 8, pattern),
+    makeImage(8, 4, () => [128, 128, 128]),
+  ];
+  // Brighter right half, colour-only halves, and flat white (low detail) through the real maths.
+  const brighter = mirroredFromHalf(16, 8, (x, y) => [30 + ((x + y) % 3) * 30, 30 + ((x + y) % 3) * 30, 30 + ((x + y) % 3) * 30]);
+  for (let y = 0; y < 8; y += 1) {
+    for (let x = 8; x < 16; x += 1) {
+      const i = (y * 16 + x) * 4;
+      brighter.data[i] += 150;
+      brighter.data[i + 1] += 150;
+      brighter.data[i + 2] += 150;
+    }
+  }
+  images.push(brighter, makeImage(8, 4, (x) => (x < 4 ? [255, 0, 0] : [0, 76, 0])));
+  const allTips = [
+    ...samples.flatMap((sample) => buildSymmetryTips(sample)),
+    ...images.flatMap((image) => analyseSymmetry(image).tips),
+  ];
+  for (const tip of allTips) {
+    assert.ok(!/\d/.test(tip), `unexpected number in: ${tip}`);
+    assert.ok(!/%|tone points|mirror match|out of 1|confidence|you must|this is wrong/i.test(tip), `technical wording in: ${tip}`);
+  }
 });
 
 console.log(`\n${checks} checks passed.`);

@@ -247,6 +247,32 @@ Individual, measured tips checked locally on `detect.html?v=13` (2026-12-30):
   with four measured tips; no console errors or sideways scroll; `composition.js?v=13` and
   `symmetry.js?v=13` both served with the measured wording.
 
+Plain-language tips checked locally on `detect.html?v=14` (2026-12-30):
+
+- Second phone feedback: the individual tips were more useful, but the wording was too technical
+  for everyone. The student asked for understandable suggestions, with individual ones starting
+  warmly like "it's a very strong start, but you could still improve this or that"; some general
+  suggestions may stay theoretical.
+- Study 01 coffee (cup, 88): tips now read "The subject takes up a comfortable share of the
+  picture — big enough to read clearly, with room to breathe.", "It's a very strong start, but you
+  could still move the subject about a sixth of the picture to the left and a touch up to land on
+  the top-left sweet spot — or centre it on purpose and let symmetry do the work.", "A strong
+  frame like this can take small experiments...", and the reminder. No percentages or distances
+  remain in the tips; those numbers stay in the breakdown and measurement lines.
+- Study 02 coffee (58): loose band; "It's a promising start, but you could even out the light:
+  the right half is clearly brighter than the left half..."; "You could also crop a small sliver
+  off the right edge to centre the mirror line: it sits a tiny bit to the left of centre...";
+  reminder. Mirrored coffee and portrait mirror (100): band, positive balanced-light line, "The
+  mirror also holds up all the way from top to bottom...", reminder. Flat white (100) and
+  blank.png (47): three tips on the low-detail branch. Axis toggle and study switch still work;
+  in-app console clean.
+- Automated checks: `node tools/test-composition.mjs` 30/30 (warm openers, band thresholds, point
+  mode, plain tips free of `%`, "diagonal" and measurement words), `node tools/test-symmetry.mjs`
+  21/21 (band openers, balanced-light crop lead, strip wording, no digits in any tip);
+  `node tools/check-site.mjs` passes (site 9.6 MB). Layout script at `v=14` regenerated all
+  screenshots in `raw/design/final-2026-12-29/`: no overflow at 1440, 390 or 320 px, long name
+  fits, reduced motion clean, headless only the known favicon 404.
+
 ## Decisions
 
 - 2026-12-03: direction taken from Aperture, Are.na and Kinfolk; no CSS written yet.
@@ -281,3 +307,9 @@ Individual, measured tips checked locally on `detect.html?v=13` (2026-12-30):
   mirror line with the crop that centres it or the weakest third. Still four short steps in box
   mode (three in point mode, two with no detection; Study 02 three or four), always ending with
   the rule-of-thumb reminder; no wording treats the score as a verdict. Details in decision 0004.
+- 2026-12-30: after a second phone check, the measured tips read too technically. All individual
+  suggestions were rewritten in everyday words (no percentages, distances, tone points or match
+  scores in the tips; those stay in breakdown and measurements). The first suggestion opens with
+  a band-based warm line ("It's a very strong start, but you could still ..."), the second with
+  "You could also ...". Band lines, general principles and closing reminders stay theoretical.
+  Details in decision 0005.

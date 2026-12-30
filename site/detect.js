@@ -13,8 +13,8 @@ import {
   scoreBox,
   scorePoint,
   thirdPoints,
-} from './composition.js?v=13';
-import { analyseSymmetry } from './symmetry.js?v=13';
+} from './composition.js?v=14';
+import { analyseSymmetry } from './symmetry.js?v=14';
 
 const kicker = document.querySelector('#kicker');
 const standfirst = document.querySelector('#standfirst');

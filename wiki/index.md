@@ -23,6 +23,7 @@ This project's own memory. The agent keeps it current; `AGENTS.md` describes how
 - [decisions/0002-composition-score.md](decisions/0002-composition-score.md): placement 60, size 25, breathing room 15
 - [decisions/0003-symmetry-study.md](decisions/0003-symmetry-study.md): Study 02 mirror symmetry on the same page, 70 mirror shapes + 30 tone balance, no model
 - [decisions/0004-individual-tips.md](decisions/0004-individual-tips.md): measured, photo-specific tips alongside the general principles for both studies
+- [decisions/0005-plain-language-tips.md](decisions/0005-plain-language-tips.md): individual tips rewritten in everyday words with warm band-based openers; numbers stay in breakdown and measurements
 
 ## Experiments
 

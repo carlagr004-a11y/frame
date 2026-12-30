@@ -424,3 +424,41 @@ research, data, train, build, test, publish, fix, decision.
   four measured tips (covers 26.5%; nearest top-left 0.136 away, move about 16% left and 2% up;
   strong-frame experiment; reminder), 3235 ms. No console errors.
 - Roadmap: live-check item ticked. Waiting on the student to try the new tips on their phone.
+
+## [2026-12-30] build | Plain-language tips with a warm opener
+
+- Second phone feedback: the individual, measured tips felt too technical for everyone. The
+  student asked for suggestions anyone can understand, with individual ones starting warmly like
+  "it's a very strong start, but you could still improve this or that"; some general suggestions
+  may stay theoretical.
+- `site/composition.js`: tips rewritten in plain words. `shareWords`/`axisPhrase`/`movePhrase`
+  turn offsets into everyday amounts ("a touch", "a little", "about a sixth of the picture",
+  "about a fifth of the way up"); `suggestionOpener(total)` starts the first suggestion ("It's a
+  very strong start, but you could still" at 80+, "It's a good start, and you could" at 60+,
+  "It's a workable start, and you could" at 40+, "It's a tricky frame, but you could" below) and
+  the second starts "You could also". Strength, size, edge and general-principle lines rewritten
+  without `%`, diagonal distances or frame measurements; the linear "1.8 times wider and taller"
+  factor stays for very small subjects. Point mode maps placement/60 onto the same openers.
+- `site/symmetry.js`: band line, low-detail line and closing reminder unchanged (theoretical).
+  Balanced light is now a positive line; otherwise the tone tip opens with the band opener and
+  says to match colour or which half is brighter ("a little", "clearly" or "much"), with editing
+  or shading suggestions. Location tip crops "a small sliver / a strip / a wider strip" off the
+  opposite edge when the mirror line sits "a tiny bit / a little / a fair bit" off centre; the
+  lead is "You could also ..." after an opener, otherwise "To make the mirror even stronger, you
+  could ...". No digits in any symmetry tip.
+- Tests: `tools/test-composition.mjs` 30 checks (warm openers by band, strong-start case, point
+  mode, plain-language guard), `tools/test-symmetry.mjs` 21 checks (band openers, balanced-light
+  crop lead, strip wording, no digits/measurement words); all pass. `node tools/check-site.mjs`
+  passes (site 9.6 MB). Cache-buster bumped to `v=14` in `site/detect.html` and `site/detect.js`.
+- Local checks on `detect.html?v=14`: Study 01 coffee 88 (cup): comfortable-share strength,
+  "It's a very strong start, but you could still move the subject about a sixth of the picture to
+  the left and a touch up to land on the top-left sweet spot...", experiment, reminder. Study 02
+  coffee 58: "It's a promising start, but you could even out the light: the right half is clearly
+  brighter than the left half...", "You could also crop a small sliver off the right edge to
+  centre the mirror line: it sits a tiny bit to the left of centre...". Blank low-detail 47:
+  three tips. Mirrored coffee / portrait mirror 100: balanced-light positive line and mirror
+  holds up top to bottom. In-app console clean; headless only the known favicon 404.
+- Layout script updated to `v=14`, screenshots regenerated in `raw/design/final-2026-12-29/`;
+  no overflow at 1440, 390, 320 px, reduced motion clean.
+- Wiki updated: specification sections 8, 9, 16 and 16.5-16.6, design (feedback, local check,
+  decision), roadmap, index and decision note 0005. Not yet checked: live page and phone.

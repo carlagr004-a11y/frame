@@ -231,32 +231,57 @@ const heuristicReminder =
   'A composition score is a rule of thumb. Your intention matters more than the number.';
 
 const pointModeReminder =
-  'Size and breathing room need a subject outline; tap one of the detected boxes, or choose another photograph.';
+  'Size and breathing room need an outline around the subject. Tap one of the detected boxes, or choose another photograph to check those too.';
 
 const EDGE_ORDER = ['left', 'right', 'top', 'bottom'];
 
-const percent0 = (fraction) => `${Math.round(fraction * 100)}%`;
-const percent1 = (fraction) => `${(fraction * 100).toFixed(1)}%`;
-const edgeDimension = (name) => (name === 'left' || name === 'right' ? 'width' : 'height');
-
-/** How far a point has to move to land on an intersection, in plain words. */
-function movePhrase(offsetX, offsetY) {
-  const x = Math.abs(finite(offsetX));
-  const y = Math.abs(finite(offsetY));
-  const parts = [];
-  if (x >= 0.005) parts.push(`about ${percent0(x)} of the frame width ${offsetX < 0 ? 'left' : 'right'}`);
-  if (y >= 0.005) parts.push(`${percent0(y)} of the height ${offsetY < 0 ? 'up' : 'down'}`);
-  return parts.join(' and ');
+/**
+ * A share of the picture in everyday words, for moves in the suggestions. Numbers stay in the
+ * breakdown and measurement lines; the tips stay readable for everyone.
+ */
+function shareWords(fraction) {
+  const value = Math.abs(finite(fraction));
+  if (value < 0.015) return '';
+  if (value < 0.045) return 'a touch';
+  if (value < 0.085) return 'a little';
+  if (value < 0.133) return 'about a tenth';
+  if (value < 0.185) return 'about a sixth';
+  if (value < 0.224) return 'about a fifth';
+  if (value < 0.292) return 'about a quarter';
+  if (value < 0.42) return 'about a third';
+  return 'nearly half';
 }
 
-/** How far a point is from an intersection, for a positive strength tip. */
-function gapPhrase(offsetX, offsetY) {
-  const x = Math.abs(finite(offsetX));
-  const y = Math.abs(finite(offsetY));
-  const parts = [];
-  if (x >= 0.005) parts.push(`about ${percent0(x)} of the frame width`);
-  if (y >= 0.005) parts.push(`${percent0(y)} of the height`);
-  return parts.join(' and ');
+/** One axis of a move: "a touch to the left", "about a sixth of the picture to the right", "a little up". */
+function axisPhrase(offset, direction, horizontal) {
+  const share = shareWords(offset);
+  if (!share) return '';
+  if (share === 'a touch' || share === 'a little') {
+    return horizontal ? `${share} to the ${direction}` : `${share} ${direction}`;
+  }
+  return horizontal
+    ? `${share} of the picture to the ${direction}`
+    : `${share} of the way ${direction}`;
+}
+
+/** How far a point has to move to land on a sweet spot, in plain words. */
+function movePhrase(offsetX, offsetY) {
+  const x = finite(offsetX);
+  const y = finite(offsetY);
+  return [
+    axisPhrase(x, x < 0 ? 'left' : 'right', true),
+    axisPhrase(y, y < 0 ? 'up' : 'down', false),
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}
+
+/** Warm, honest start for the first suggestion, chosen by the score band. */
+function suggestionOpener(total) {
+  if (total >= 80) return "It's a very strong start, but you could still";
+  if (total >= 60) return "It's a good start, and you could";
+  if (total >= 40) return "It's a workable start, and you could";
+  return "It's a tricky frame, but you could";
 }
 
 function closestEdge(edges) {
@@ -280,82 +305,80 @@ function formatTimes(value) {
   return rounded >= 10 ? String(Math.round(value)) : rounded.toFixed(1);
 }
 
-function strengthPlacement(d, nearest) {
-  const gap = gapPhrase(nearest.offsetX, nearest.offsetY);
-  const from = gap ? ` (${gap} from the exact intersection)` : '';
-  return `Your subject sits close to the ${nearest.name} intersection — ${d.toFixed(3)} of the diagonal away${from}. That is the strongest part of this frame.`;
+function strengthPlacement(nearest, what = 'subject') {
+  const gap = movePhrase(nearest.offsetX, nearest.offsetY);
+  if (!gap) {
+    return `Your ${what} sits right on the ${nearest.name} sweet spot — one of the strongest places to put it.`;
+  }
+  return `Your ${what} sits close to the ${nearest.name} sweet spot — the spot is just ${gap} from your ${what}. That is one of the strongest places to put it.`;
 }
 
-function placementProblem(d, nearest) {
+function placementAction(nearest, what = 'subject') {
   const move = movePhrase(nearest.offsetX, nearest.offsetY);
-  const action = move
-    ? `Moving the subject ${move} would bring its centre onto it — or centre it deliberately and let symmetry do the work.`
-    : 'Try moving it a little, or centre it deliberately and let symmetry do the work.';
-  return `Nearest intersection: ${nearest.name}, ${d.toFixed(3)} of the diagonal away. ${action}`;
+  if (what === 'point') {
+    return move
+      ? `move the point ${move} to sit on the ${nearest.name} sweet spot — or place it at the centre on purpose and let symmetry do the work.`
+      : `nudge the point onto the ${nearest.name} sweet spot — or place it at the centre on purpose and let symmetry do the work.`;
+  }
+  return move
+    ? `move the subject ${move} to land on the ${nearest.name} sweet spot — or centre it on purpose and let symmetry do the work.`
+    : `nudge the subject onto the ${nearest.name} sweet spot — or centre it on purpose and let symmetry do the work.`;
 }
 
-function pointPlacementProblem(d, nearest) {
-  const move = movePhrase(nearest.offsetX, nearest.offsetY);
-  const action = move
-    ? `Moving the point ${move} would bring it onto the intersection`
-    : 'A small move would bring it onto the intersection';
-  return `Nearest intersection: ${nearest.name}, ${d.toFixed(3)} of the diagonal away. ${action} — or place it at the centre deliberately and let symmetry do the work.`;
-}
-
-function strengthSize(area) {
-  return `The subject covers ${percent1(area)} of the frame — a comfortable size, within the 8–40% range, neither lost nor crowded.`;
+function strengthSize() {
+  return 'The subject takes up a comfortable share of the picture — big enough to read clearly, with room to breathe.';
 }
 
 function strengthBreathing(edges) {
   const closest = closestEdge(edges);
-  return `The subject has breathing room: the closest side is the ${closest.name}, ${percent1(closest.value)} of the frame ${edgeDimension(closest.name)} away.`;
+  return `The subject has breathing room on every side — the closest is the ${closest.name} edge, with a comfortable gap.`;
 }
 
 function secondStrength(score) {
   const closest = closestEdge(score.edges);
-  return `It also covers ${percent1(score.area)} of the frame and keeps ${percent1(closest.value)} of the ${edgeDimension(closest.name)} clear at the ${closest.name} edge, the closest side.`;
+  return `It also takes up a comfortable share of the picture and leaves a little space along the ${closest.name} edge, the closest side.`;
 }
 
-function sizeProblem(area) {
+function sizeAction(area) {
   if (area >= 0.9) {
-    return `The outline covers ${percent1(area)} of the frame, so size and breathing room were not judged. Pick a smaller box if the subject is only part of the scene.`;
+    return 'pick a smaller box if only part of the scene is the subject — when the outline fills the frame, size and breathing room are not judged.';
   }
   if (area < 0.05) {
     const wider = Math.sqrt(0.08 / Math.max(area, 1e-9));
-    return `The subject covers ${percent1(area)} of the frame, well below the 8–40% range; moving closer or cropping so it appears about ${formatTimes(wider)} times wider and taller would bring it to 8%.`;
+    return `move closer or crop in so the subject appears about ${formatTimes(wider)} times wider and taller — right now it takes up only a small part of the picture.`;
   }
   if (area < 0.08) {
-    return `The subject covers ${percent1(area)} of the frame, just below the 8–40% range; a small step closer or a crop would bring it to 8%.`;
+    return 'step a little closer or crop in slightly — the subject takes up only a small part of the picture.';
   }
-  return `The subject covers ${percent1(area)} of the frame, above the 8–40% range; a step back or a wider crop would show more of its surroundings.`;
+  return 'take a step back or use a wider crop so more of the surroundings can be seen — the subject fills most of the picture.';
 }
 
-function edgeProblem(edges) {
+function edgeAction(edges) {
   const tight = tightEdges(edges);
   if (tight.length === 0) return '';
-  const items = tight.map(
-    (edge) => `the ${edge.name} edge (${percent1(edge.value)} of the frame ${edgeDimension(edge.name)})`,
-  );
+  const items = tight.map((edge) => `the ${edge.name} edge`);
   const list = items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
-  return `The subject is tight to ${list}. A little space keeps a subject from feeling cramped, unless the tight crop is intentional.`;
+  return `give the subject a little more room at ${list} — it sits right against the frame there, and a little space keeps a subject from feeling cramped, unless the tight crop is on purpose.`;
 }
 
 /** General principles kept alongside the measured tips. */
 const generalPrinciples = {
   placement:
-    'The Rule of Thirds is only one way to place a subject: near an intersection it feels composed; centred and symmetrical, it can feel formal and still.',
+    'The Rule of Thirds is only one way to place a subject: near a third-line point it often feels lively and composed, while centred and symmetrical it can feel calm and formal.',
   size:
-    'The 8–40% size range is a guide: a tiny subject can make a scene feel vast, and a large one makes the subject the whole story.',
+    'There is no single right size for a subject: a small figure can make a scene feel vast, and a close-up can make the subject the whole story.',
   edge:
-    'A tight crop can feel energetic, while breathing room lets a subject settle; either works when it is deliberate.',
+    'A tight crop can feel energetic, while breathing room lets a subject settle. Either works when it is on purpose.',
   other:
-    'Composition scores are guides: intention and how the photograph feels matter more than a number.',
+    'Composition scores are guides: what you intend and how the photograph feels matter more than a number.',
 };
 
 /**
- * Three or four short sentences, chosen by rules: a measured strength first, then measured
- * next steps (directions, distances, sizes, named edges), with the general principle kept in
- * each suggestion and the closing reminder last. Never mentions the detector's confidence.
+ * Three or four short sentences, chosen by rules: a warm, measurable strength first, then
+ * photo-specific suggestions in plain words (directions, sizes, named edges). The first
+ * suggestion starts with a band-based opener ("It's a very strong start, but you could still
+ * ..."), the second with "You could also ...". General principles and the closing reminder stay
+ * theoretical, and the detector's confidence is never mentioned.
  * @param {{ mode: 'box' | 'point' | 'none', score?: ReturnType<typeof scoreBox> | ReturnType<typeof scorePoint>, detectionCount?: number }} report
  */
 export function buildTips({ mode, score, detectionCount = 0 }) {
@@ -369,23 +392,24 @@ export function buildTips({ mode, score, detectionCount = 0 }) {
   if (mode === 'point') {
     const tips = [];
     if (score.placement >= 48) {
-      tips.push(strengthPlacement(score.d, score.nearest));
+      tips.push(strengthPlacement(score.nearest, 'point'));
     } else {
-      tips.push(pointPlacementProblem(score.d, score.nearest));
+      const analogTotal = (score.placement / 60) * 100;
+      tips.push(`${suggestionOpener(analogTotal)} ${placementAction(score.nearest, 'point')}`);
     }
     tips.push(pointModeReminder);
     tips.push(heuristicReminder);
     return tips;
   }
 
-  const { area, margin, frameFilling, placement, d, total, edges, nearest } = score;
+  const { area, margin, frameFilling, placement, total, edges, nearest } = score;
   const tips = [];
 
-  // Strength: the first measurable thing that works, with this photograph's numbers.
+  // Strength: the first measurable thing that works, described in plain words.
   if (placement >= 48) {
-    tips.push(strengthPlacement(d, nearest));
+    tips.push(strengthPlacement(nearest));
   } else if (area >= 0.08 && area <= 0.4) {
-    tips.push(strengthSize(area));
+    tips.push(strengthSize());
   } else if (!frameFilling && margin >= 0.03) {
     tips.push(strengthBreathing(edges));
   } else if (frameFilling) {
@@ -393,35 +417,35 @@ export function buildTips({ mode, score, detectionCount = 0 }) {
   } else if (area < 0.05) {
     tips.push('The subject is small in the frame, so the surroundings have room to give it a sense of place.');
   } else {
-    tips.push(`The subject covers ${percent1(area)} of the frame and is clear enough to measure, which is where every composition starts.`);
+    tips.push('The subject is easy to pick out in the frame, which is where every composition starts.');
   }
 
-  // At most one tip per problem, in the order placement, size, edges. Each names what was
-  // measured and the general principle behind it.
+  // At most one suggestion per problem, in the order placement, size, edges.
   const problems = [];
   if (placement < 48) {
-    problems.push({ type: 'placement', text: placementProblem(d, nearest) });
+    problems.push({ type: 'placement', action: placementAction(nearest) });
   }
   if (area < 0.08 || area >= 0.4) {
-    problems.push({ type: 'size', text: sizeProblem(area) });
+    problems.push({ type: 'size', action: sizeAction(area) });
   }
   if (margin < 0.03 && area < 0.9) {
-    const edgeTip = edgeProblem(edges);
-    if (edgeTip) problems.push({ type: 'edge', text: edgeTip });
+    const action = edgeAction(edges);
+    if (action) problems.push({ type: 'edge', action });
   }
 
   if (problems.length === 0) {
     if (edges) tips.push(secondStrength(score));
-    tips.push('Keep this framing. To experiment, try the same subject from one step to the left or right.');
+    tips.push('Keep this framing — it works. If you want to experiment, try the same subject from one step to the left or right and compare.');
   } else if (problems.length === 1) {
-    tips.push(problems[0].text);
+    tips.push(`${suggestionOpener(total)} ${problems[0].action}`);
     tips.push(
       total >= 80
-        ? 'A strong frame often survives small experiments: try the same subject from one step to the left or right and compare.'
+        ? 'A strong frame like this can take small experiments: try the same subject from one step to the left or right and compare.'
         : generalPrinciples[problems[0].type] ?? generalPrinciples.other,
     );
   } else {
-    tips.push(problems[0].text, problems[1].text);
+    tips.push(`${suggestionOpener(total)} ${problems[0].action}`);
+    tips.push(`You could also ${problems[1].action}`);
   }
 
   tips.push(heuristicReminder);

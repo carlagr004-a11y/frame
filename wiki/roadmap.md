@@ -75,7 +75,15 @@ Tick an item only when it works and was checked. Add new items as they come up; 
   2026-12-30): measured directions, sizes, edges, tone balance, weakest third and shifted axis;
   26 composition checks and 17 symmetry checks pass; checked locally on `detect.html?v=13`
 - [x] Live page with individual tips checked after publishing (2026-12-30, `detect.html?v=13`)
-- [ ] Student tries the individual tips on their phone and says whether they feel specific enough
+- [x] Student tried the individual tips on their phone (2026-12-30): specific and useful, but the
+  wording felt too technical; asked for plain-language suggestions, with individual ones opening
+  warmly ("it's a very strong start, but you could still ...")
+- [x] Plain-language tips, same day: individual suggestions rewritten without numbers or
+  measurement words, warm band opener for the first and "You could also ..." for the second,
+  theoretical band lines/general principles/reminders kept; 30 composition checks and 21 symmetry
+  checks pass; checked locally on `detect.html?v=14`
+- [ ] Live page with plain-language tips checked after publishing (2026-12-30, `detect.html?v=14`)
+- [ ] Student tries the plain-language tips on their phone and says whether they read clearly
 
 ## Milestone 6: test, document, publish
 
