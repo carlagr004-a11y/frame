@@ -335,3 +335,28 @@ research, data, train, build, test, publish, fix, decision.
   16), `wiki/design.md`, `wiki/roadmap.md`, `wiki/project.md`, `wiki/index.md` and added
   `wiki/decisions/0003-symmetry-study.md`. Coffee calibration: 256 px sample gives 0.45 (58 total);
   native 600 x 400 pixels give 0.437 (30.6/70, 57 total); resampling moves the second decimal.
+
+## [2026-12-30] publish | Study 02 Symmetry live and checked
+
+- Published commit `11fc731` to `main`; the `Publish site` workflow succeeded (run 52741135697,
+  deploy job 13 s).
+- Verified the live page https://carlagr004-a11y.github.io/frame/detect.html?v=12 in the in-app
+  browser at an 849 px window: script address `detect.js?v=12`, study switch present ("01 Rule of
+  Thirds" pressed, "02 Symmetry"), Arial bold title and Arial body, no console errors or sideways
+  scroll.
+- Study 02 without loading the model: switched to Symmetry (kicker "Study No. 02 — Symmetry", model
+  button hidden, photo chooser enabled, top mode "Symmetry · no model needed") and uploaded
+  `coffee.jpg`: score 58, "Loose symmetry: the halves echo each other in part.", breakdown
+  31.2/70 (match 0.45) + 26.3/30 (6.2%), three tips, "Measured in 10 ms", axis and "mirror axis"
+  tag drawn, sections 01-04.
+- Study 01 on the live page: switching with the coffee photo and no model showed "Photograph ready.
+  Load the model to analyse it."; once the model finished loading on the graphics card, coffee was
+  analysed automatically: 3 objects (cup chosen, dining table, spoon), score 88, breakdown
+  47.7/60 + 25.0/25 + 15.0/15, four tips, 3484 ms.
+- A second live photo uploaded in the shared browser during the check
+  (`photography-composition-rules-6.webp`, a bird) also worked end to end: Symmetry 42, "The two
+  halves differ; this reads as an asymmetric composition.", 17.0/70 (0.24) + 25.0/30 (8.3%), four
+  tips, 31 ms. Axis toggle off left 0 accent and tag pixels; on drew them again. Switching restored
+  Study 01 (1 bird, 87, 114 ms, crosshair and tab stop back), and back to Symmetry (42, default
+  cursor, no tab stop), no console errors.
+- Roadmap: Study 02 live-check item ticked. Not yet checked: the live page on the student's phone.

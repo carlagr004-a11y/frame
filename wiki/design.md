@@ -204,6 +204,11 @@ processor, and the automated layout script):
   control transitions; console clean in-app, headless log only the known favicon 404.
 - Automated checks: `node tools/test-symmetry.mjs` 14/14, `node tools/test-composition.mjs`
   19/19, `node tools/check-site.mjs` passes; `site/` holds 9.5 MB.
+- Live check (2026-12-30, commit `11fc731`, `detect.html?v=12` at an 849 px window): coffee in
+  Study 02 without the model scored 58 (31.2/70 + 26.3/30, three tips, 10 ms); Study 01 coffee 88
+  with 3 objects and cup chosen (3484 ms, graphics card); a second photo (bird) gave 42 in
+  Symmetry and 87 in Study 01; axis toggle drew and cleared the overlay; no console errors or
+  sideways scroll.
 
 ## Decisions
 

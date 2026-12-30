@@ -68,7 +68,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
   detection isolation, keyboard, axis toggle, 1440/390/320 layout, portrait, blank and mirrored
   photos
 - [x] Wiki decision note 0003, specification (section 16) and design updated
-- [ ] Live page checked after publishing
+- [x] Live page checked after publishing (2026-12-30)
 - [ ] Tried on the student's phone (study switch, score and layout; timing with no model)
 
 ## Milestone 6: test, document, publish

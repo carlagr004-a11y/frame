@@ -1,6 +1,7 @@
 # FRAME specification
 
-Status: current. Study 01 (Rule of Thirds) agreed 2026-12-04; Study 02 (Symmetry) added 2026-12-29.
+Status: current. Study 01 (Rule of Thirds) agreed 2026-12-04; Study 02 (Symmetry) added 2026-12-29
+and published 2026-12-30.
 
 This page is the contract between the experiments and the website. If the code and this page disagree,
 one of them is wrong. It covers Study 01: one photograph, one main subject, the Rule of Thirds, a
@@ -314,9 +315,9 @@ pretending the number is the whole truth.
 
 ## 16. Study 02: Symmetry
 
-Status: built and checked locally on 2026-12-29 (`detect.html?v=12`). Pure maths in
-`site/symmetry.js`; page logic in `site/detect.js`; decision record in
-`wiki/decisions/0003-symmetry-study.md`.
+Status: built and checked locally on 2026-12-29; live and checked on 2026-12-30
+(`detect.html?v=12`, commit `11fc731`). Pure maths in `site/symmetry.js`; page logic in
+`site/detect.js`; decision record in `wiki/decisions/0003-symmetry-study.md`.
 
 ### 16.1 What it measures
 
@@ -536,4 +537,5 @@ The expandable "How symmetry is measured" section and the footer say:
 - [x] Keyboard: the switch works with Enter and Space; in Study 02 Tab skips the canvas (studies,
   photo button, axis toggle, measurement note); Space toggles the axis; reduced motion removes
   transitions.
-- [ ] Live page checked after publishing and tried on the student's phone.
+- [x] Live page checked after publishing (2026-12-30).
+- [ ] Tried on the student's phone.
