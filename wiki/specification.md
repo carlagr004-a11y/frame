@@ -1,10 +1,11 @@
-# FRAME core specification
+# FRAME specification
 
-Status: draft for Milestones 3-5. Date: 2026-12-04.
+Status: current. Study 01 (Rule of Thirds) agreed 2026-12-04; Study 02 (Symmetry) added 2026-12-29.
 
 This page is the contract between the experiments and the website. If the code and this page disagree,
-one of them is wrong. It covers only the core version: one photograph, one main subject, the Rule of
-Thirds, a score with a breakdown, and short tips.
+one of them is wrong. It covers Study 01: one photograph, one main subject, the Rule of Thirds, a
+score with a breakdown, and short tips; and Study 02: mirror symmetry of the whole photograph around
+the vertical centre line, switchable on the same page and measured with no model.
 
 ## 1. In plain language
 
@@ -13,6 +14,10 @@ draws the Rule of Thirds grid, measures how far the subject sits from the neares
 intersection, and turns that and two other measurable things into a score out of 100. The score is a
 heuristic: a rule of thumb that describes measurable choices, not a judgement of whether a
 photograph is good.
+
+The same page offers a second study. Study 02 compares the left and right halves of the whole
+photograph around its vertical centre line and scores mirror symmetry, with a breakdown,
+measurements and tips. It needs no model and no download.
 
 ## 2. Words used below
 
@@ -23,6 +28,12 @@ photograph is good.
 - **Normalised distance**: a distance divided by the image diagonal, so a 12 MP photo and a phone
   screenshot can be compared.
 - **Point mode**: the visitor tapped the subject and no box exists. Only placement can be measured.
+- **Mirror axis** (Study 02): the vertical line down the centre of the photograph. Each pixel on
+  the left is compared with the pixel at the same height on the flipped right half.
+- **Mirror shapes** (Study 02): the 70-point part of the Symmetry score, measuring how closely the
+  light and dark areas of the two halves line up.
+- **Tone balance** (Study 02): the 30-point part, measuring how close the average brightness and
+  colour of the two halves are.
 
 ## 3. Input
 
@@ -285,6 +296,9 @@ pretending the number is the whole truth.
 - The score depends on the box. A different box gives a different score.
 - Centred compositions are measured as far from the thirds points; that is not a mistake, but a
   limitation of this rule.
+- Study 02 measures mirror symmetry around the vertical centre line only. Off-centre axes, rotation,
+  diagonal or radial symmetry are not measured. A blank or flat photograph matches itself and can
+  score highly.
 - No cultural or historical reading of a photograph.
 - Processing is local; closing the tab ends the session, nothing is saved.
 
@@ -297,3 +311,229 @@ pretending the number is the whole truth.
 - [ ] Confidence is visible only as a candidate detail, never inside the composition score.
 - [ ] The page works at 320 px, with a keyboard, and with the grid hidden.
 - [ ] Every model and dataset is credited, with license and check date.
+
+## 16. Study 02: Symmetry
+
+Status: built and checked locally on 2026-12-29 (`detect.html?v=12`). Pure maths in
+`site/symmetry.js`; page logic in `site/detect.js`; decision record in
+`wiki/decisions/0003-symmetry-study.md`.
+
+### 16.1 What it measures
+
+- Left/right mirror symmetry of the **whole photograph** around its vertical centre line.
+- No object detection and no model: the measurement uses the photograph's pixels only, so it works
+  before the model is downloaded and with no download at all.
+- The page compares the left half with the horizontally flipped right half. It does not detect
+  objects, faces or meaning, and it does not judge whether symmetry suits the photograph.
+
+### 16.2 Sample and inputs
+
+- The working copy (long edge at most 1280 px) is scaled onto a temporary canvas so its long edge
+  is 256 px (`SYMMETRY_SAMPLE = 256`); width is at least 2 and height at least 1.
+- Pixels are read once with `getImageData` and measured in the page in a few milliseconds
+  (1-7 ms in checks), synchronously. A full-size pass is not needed for a whole-frame comparison.
+- Odd widths ignore the middle column. The measurement returns nothing if there are fewer than two
+  columns or the pixel buffer is invalid; the page then says "This photograph could not be measured
+  for symmetry."
+- The measurement runs whenever a photograph is loaded, whichever study is showing, and is kept
+  until the next photograph so switching studies is instant.
+
+### 16.3 Formula
+
+Luminance of a pixel (0-1):
+
+```text
+Y = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255
+```
+
+For every row `y` and every column `x` in the left half (`0 <= x < floor(W/2)`), compare the left
+pixel `(x, y)` with the flipped right pixel `(W - 1 - x, y)`. With `n` such pairs, means `mL`,
+`mR`, variances `vL`, `vR` and covariance `cov` of luminance:
+
+```text
+Mirror shapes, 70 points
+  if vL <= 1e-8 and vR <= 1e-8:  structure = clamp(1 - |mL - mR| / 0.35, 0, 1)
+  else if vL <= 1e-8 or vR <= 1e-8: structure = 0          # one flat half has no shapes to mirror
+  else:                          structure = clamp(cov / sqrt(vL * vR), 0, 1)   # Pearson r, negatives 0
+  structurePoints = 70 * structure
+
+Tone balance, 30 points
+  meanR, meanG, meanB of each half, scaled 0-1
+  toneDiff = (|R_L - R_R| + |G_L - G_R| + |B_L - B_R|) / 3
+  tone     = clamp(1 - toneDiff / 0.5, 0, 1)
+  tonePoints = 30 * tone
+
+Total
+  total = round(clamp(70 * structure + 30 * tone, 0, 100))
+
+Detail (for the low-detail tip only)
+  detail = sqrt((vL + vR) / 2)
+```
+
+Reading the parts:
+
+- **Mirror shapes** compares where light and dark areas sit after overall brightness is evened out
+  by the correlation: a half that is uniformly brighter still mirrors in shape. Same-direction
+  gradients that oppose when flipped give a negative correlation and score 0.
+- **Tone balance** compares average brightness and colour. Identical averages score full points; a
+  50% average difference scores 0.
+- Both halves flat and equal (a blank or single-colour photograph) score 100: identical halves do
+  mirror, and `detail` is 0, which triggers the low-detail tip.
+- Flipping the photograph left to right does not change the score; every output is finite and the
+  total is an integer from 0 to 100.
+
+### 16.4 Bands and report text
+
+| Total | What the page says next to the score |
+|---|---|
+| 85-100 | Strong mirror symmetry around the centre line. |
+| 70-84 | Clear mirror symmetry, with small differences between the halves. |
+| 50-69 | Loose symmetry: the halves echo each other in part. |
+| 0-49 | The two halves differ; this reads as an asymmetric composition. |
+
+The report has the same Spread layout and numbered sections as Study 01 (01 Symmetry report,
+02 Breakdown, 03 Measurements, 04 Suggestions). The score is followed by "This is a rule of thumb,
+not a verdict." and the "Show the mirror axis" toggle. The breakdown has two rows:
+
+| Part | Points text | Reason |
+|---|---|---|
+| Mirror shapes | `{structurePoints} / 70` (one decimal) | "With the right half flipped, light and dark areas line up at {structure} out of 1." (two decimals) |
+| Tone balance | `{tonePoints} / 30` (one decimal) | "The halves differ by {toneDiff * 100}% in average brightness and colour (0% is identical)." (one decimal) |
+
+Measurement line:
+
+```text
+Vertical centre axis. Mirror match: {structure} out of 1. Average colour difference between halves: {toneDiff * 100}%.
+```
+
+### 16.5 Tips
+
+Three or four short sentences chosen by rules, never generated by a language model. The band
+thresholds (85, 70, 50) select both the label and the first tip. The second tip comes from the
+conditions below; a total of 40-49 adds "Loose symmetry is often enough: reflections, shadows and
+real scenes rarely match exactly." before the closing line. The closing reminder is always last:
+"Symmetry is one compositional choice, not a rule. Off-centre and asymmetric photographs can be
+strong too." Tips use "try", "consider" and "could", never "you must".
+
+| Condition | Tip |
+|---|---|
+| `total >= 85` | "The left and right halves mirror each other closely — a strong symmetrical frame." |
+| `total >= 85` and `detail < 0.03` | "There is little light or dark detail to mirror; symmetry is easiest to see when shapes cross the centre." |
+| `total >= 85` otherwise | "Keep the camera square to the centre line; a small sideways step or tilt breaks the mirror." |
+| `70 <= total < 85` | "The halves echo each other well, with differences that keep the frame from feeling mechanical." |
+| `70 <= total < 85`, `structure < 0.70` | "Line the camera up more exactly with the centre of the scene to strengthen the mirror." |
+| `70 <= total < 85`, `structure >= 0.70`, `tone < 0.65` | "The shapes mirror well, but one half is brighter or differently coloured. Balancing the light would even out the tones." |
+| `70 <= total < 85` otherwise | "Check that the main centre line sits in the middle of the frame; small shifts weaken the symmetry." |
+| `50 <= total < 70` | "The left and right halves echo each other in part, which can read as loose symmetry." |
+| `50 <= total < 70`, `tone < 0.50`, `structure >= 0.55` | "The shapes echo each other, but one side is brighter or differently coloured. Try balancing the light or cropping to even out the tones." |
+| `50 <= total < 70`, `structure < 0.55` | "Look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it." |
+| `50 <= total < 70` otherwise | "A small shift of viewpoint or a crop to the part that repeats could tighten the match." |
+| `total < 50` | "The two halves are clearly different, which can give an asymmetric frame direction and energy." |
+| `total < 50`, `structure < 0.45`, `tone < 0.65` | "If symmetry was intended, look for a clear centre line in the scene — a corridor, window or reflection — and line the camera up with it." |
+| `total < 50`, `structure < 0.55` (and not the row above) | "The overall light is fairly balanced, but the shapes do not mirror closely. Move to the centre of the scene or crop to the part that repeats." |
+| `total < 50` otherwise | "The shapes echo each other, but one side is brighter or differently coloured. Try balancing the light or cropping to even out the tones." |
+| always, last | "Symmetry is one compositional choice, not a rule. Off-centre and asymmetric photographs can be strong too." |
+
+The list is cut to at most four tips. A total of 50 or more always has three (first tip, second tip,
+reminder); a total of 40-49 has four, adding "Loose symmetry is often enough..."; a total below 40
+has three.
+
+### 16.6 Calibration and test values
+
+Synthetic cases are checked by `node tools/test-symmetry.mjs` (14 checks); the coffee rows are
+observations on the real page.
+
+| Case | Mirror shapes /70 | Tone balance /30 | Total | Band and notes |
+|---|---|---|---|---|
+| Exact mirrored pattern, 16 x 12 | 70.0 (match 1.00) | 30.0 (0.0%) | 100 | Strong |
+| Odd width 15, middle column changed | 70.0 (match 1.00) | 30.0 (0.0%) | 100 | Middle column ignored |
+| Mirrored shapes, right half 150 levels brighter | 70.0 (match 1.00) | 0.0 (58.8%) | 70 | Clear; tip says one half is brighter |
+| Gradients running the same way in both halves | 0.0 | 30.0 (0.0%) | 30 | Asymmetric; positive correlation clamps to 0, light balanced |
+| Left half flat, right half textured | 0.0 | 30.0 (0.0%) | 30 | Asymmetric; shapes do not mirror |
+| Both halves flat, equal grey | 70.0 (match 1.00) | 30.0 (0.0%) | 100 | Strong with the low-detail tip; `detail = 0` |
+| Left half black, right half white (both flat) | 0.0 | 0.0 (100%) | 0 | Asymmetric |
+| `coffee.jpg`, browser 256 px sample | 31.2 (match 0.45) | 26.3 (6.2%) | 58 | Loose; three tips; measured in 1-7 ms |
+| `coffee.jpg`, native 600 x 400 pixels | 30.6 (match 0.437) | 26.3 (6.2%) | 57 | Resampling moves the second decimal |
+| Mirrored synthetic coffee PNG (browser) | 70.0 (match 1.00) | 30.0 (0.0%) | 100 | Strong |
+| Flat white synthetic PNG (browser) | 70.0 (match 1.00) | 30.0 (0.0%) | 100 | Strong with the low-detail tip |
+| Portrait mirror 400 x 600 PNG (browser) | 70.0 (match 1.00) | 30.0 (0.0%) | 100 | Strong; stays inside the column at 390 px |
+
+Tests cover: exact mirror 100; odd-width middle column ignored; brighter copy keeps shapes and
+loses tone (70); opposite gradients 30; equal flat halves 100 with the low-detail tip; flat halves
+of opposite tone 0; one flat half 30; random images finite and between 0 and 100; left-right flip
+invariance; invalid input returns `null`; band thresholds at 85, 70 and 50; breakdown and
+measurement strings; tips 3-4, ending with the reminder, never scolding, unique; and tips changing
+at the same band thresholds as the label.
+
+### 16.7 Overlay and controls
+
+- While a photograph is loaded, the photograph is drawn on the canvas; when the axis is on, a
+  vertical dashed line runs down the centre: dark casing (`--ov-casing`) under a vermilion line
+  (`--ov-accent`), with a tag reading "mirror axis" in the overlay sans font on `--ov-tag` with
+  `--ov-tag-text`. Dash, line width, tag padding and text size scale with the overlay scale, so
+  they keep the same screen size on large and small photographs. The tag sits just right of the
+  axis near the top and moves to the left when it would cross the right edge or leave the canvas;
+  on narrow photos it sits left of the axis.
+- "Show the mirror axis" (`#axis-toggle`, checked by default) redraws the canvas on change and
+  keeps the setting while the page is open. The toggle is inside the Symmetry report, so it
+  appears once a photograph is measured.
+- In Study 02 the photograph is **not interactive**: no subject boxes, no third points, no crosshair
+  cursor, no tab stop (`tabIndex = -1`) and no arrow-key handling. Its accessible label and help
+  text describe the mirror axis and the toggle.
+- No model button, download progress or model status is shown in Study 02. The footer changes to
+  the no-model privacy and limits statement; the mode lines read "No model needed: symmetry is
+  measured from the photograph on this device." and "Symmetry · no model needed".
+
+### 16.8 Study switch and shared state
+
+- Two adjacent pressed-state buttons sit above the plate: "01 Rule of Thirds"
+  (`#study-thirds`, pressed by default) and "02 Symmetry" (`#study-symmetry`), each at least
+  44 px tall; on a 320 px screen the pair fits on one row (286 x 46 px).
+- Switching study updates the kicker, standfirst, empty hint, canvas label and help, mode lines,
+  footer, visible report, file-input state and tab order.
+- The photograph stays on the plate when switching. Each study keeps its own report, status line,
+  caption and run meta; hidden reports do not show or leak into the active one (CSS counters
+  recount the visible sections).
+- Study 02: the photo chooser is enabled without the model. If a photo was loaded in Study 01 and
+  has not been measured for symmetry yet, switching to Study 02 measures it immediately.
+- Study 01 without a model: the photograph stays, the report stays hidden, the status reads
+  "Photograph ready. Load the model to analyse it.", run meta "Load the model to analyse", and the
+  photo chooser is disabled until the model is loaded (as usual for Study 01).
+- Study 01 with the model ready: switching to it with a photo that has no Study 01 analysis (for
+  example loaded in Study 02) starts the analysis at once.
+- Loading a new photograph resets both studies and bumps the detection job id, so any earlier
+  in-flight detection is ignored.
+- A detection that finishes while Study 02 is showing updates only the hidden Study 01 DOM and its
+  stored state; the Symmetry report, caption, run meta, status and overlay are left untouched. The
+  result appears when the visitor switches to Study 01.
+- Model download continues if the visitor switches to Study 02; progress belongs to Study 01 and
+  is hidden in Study 02. Switching back shows the current state (progress, loaded, or error).
+
+### 16.9 Limits stated on the page
+
+The expandable "How symmetry is measured" section and the footer say:
+
+- Only a vertical axis at the centre of the frame is measured (left-to-right mirror symmetry).
+  Symmetrical objects placed off-centre, rotation, and symmetry along a diagonal are not measured.
+- A blank or single-colour photograph matches itself and can score highly even though there is
+  little to see; the low-detail tip says so.
+- The score is a rule of thumb, not a verdict; symmetry is one compositional choice and off-centre
+  and asymmetric photographs can be strong too.
+
+### 16.10 Acceptance checks
+
+- [x] Symmetry can be measured without loading the model (coffee: 58, loose).
+- [x] Exact mirror 100; flat equal 100 with low-detail tip; brighter mirror 70; opposite gradients
+  30; one flat half 30; flat opposite 0.
+- [x] Switching studies keeps the photograph, and each study keeps its report, status, caption and
+  run meta.
+- [x] Study 01 without a model keeps the photo and asks for the model; loading the model then
+  analyses it automatically.
+- [x] A detection finishing in the background does not change the Symmetry view; switching to
+  Study 01 then shows its result.
+- [x] Mirror axis draws with casing and tag, toggles off and on, and follows resize.
+- [x] Works at 1440, 390 and 320 px with no sideways scroll; portrait photos stay in the column.
+- [x] Keyboard: the switch works with Enter and Space; in Study 02 Tab skips the canvas (studies,
+  photo button, axis toggle, measurement note); Space toggles the axis; reduced motion removes
+  transitions.
+- [ ] Live page checked after publishing and tried on the student's phone.

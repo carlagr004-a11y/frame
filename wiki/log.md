@@ -275,3 +275,63 @@ research, data, train, build, test, publish, fix, decision.
   sideways scroll and no console errors.
 - The Arimo fallback was verified locally with `document.fonts.load`; the student still needs to
   reload the page on their phone to confirm the new Arial title and body text there.
+
+## [2026-12-29] decision | Study 02: mirror symmetry of the whole photograph
+
+- The student chose Study 02: mirror symmetry of the whole photograph around the vertical centre
+  line, switchable on the same page as Study 01, with no extra model. Recorded in
+  `wiki/decisions/0003-symmetry-study.md` (options: separate page, same-page switch, main-subject
+  symmetry only, extra model).
+- Score: Mirror shapes 70 (Pearson correlation of the left luminance and the horizontally flipped
+  right luminance, mapped -1..1 to 0..1, negatives count 0; flat halves handled separately) plus
+  Tone balance 30 (mean RGB difference between halves, zero points at 0.5); bands 85/70/50 shared
+  with the first tip; tips always end with "Symmetry is one compositional choice, not a rule."
+- Blank/flat photographs score 100 because their halves are identical; a low-detail tip
+  (`detail < 0.03`) and the "How symmetry is measured" note state this, along with the limit that
+  only the vertical centre axis is measured.
+
+## [2026-12-29] build | Study 02 Symmetry built and checked locally
+
+- Added `site/symmetry.js` (pure `analyseSymmetry`, `symmetryBand`, `buildSymmetryTips`,
+  `symmetryBreakdown`, `symmetryMeasurement`) and `tools/test-symmetry.mjs` (14 checks: exact
+  mirror 100; odd-width middle column ignored; brighter copy 70 with 70/0; opposite gradients 30;
+  equal flat halves 100 with low-detail tip; flat halves of opposite tone 0; one flat half 30;
+  random images finite in 0..100; flip invariance; invalid input null; band thresholds 85/70/50;
+  breakdown and measurement strings; tips 3-4 ending with the reminder and never scolding; tips
+  change at the same band thresholds as the label).
+- `site/detect.html` and `site/detect.js`: two-button study switch above the plate; Symmetry
+  hides the model button and progress, enables the photo chooser, uses its own kicker, standfirst,
+  empty hint, mode lines, footer and canvas help/label, and draws the dashed vermilion mirror axis
+  with dark casing and "mirror axis" tag (toggle `#axis-toggle`, on by default). Measurements use a
+  256 px long-edge sample (`SYMMETRY_SAMPLE`). In Symmetry the canvas is non-interactive
+  (`tabIndex = -1`, no crosshair `.ready` class).
+- Switching keeps the photograph and each study's report, status, caption and run meta. Study 01
+  without a model keeps the photo ("Photograph ready. Load the model to analyse it."); with the
+  model ready, switching to Study 01 analyses an unanalysed photo at once. New photos bump `jobId`
+  in `resetAnalysis` to drop in-flight detections, and a detection finishing while Symmetry is
+  active updates only the hidden Study 01 DOM (verified twice with MutationObserver and click
+  logging: caption, run meta, status, score, axis and cursor stayed unchanged; switching to
+  Study 01 then showed the waiting result, 2 objects, cup chosen, score 87).
+- Checked on the local server (`detect.html?v=12`), in-app Chromium with graphics card: `coffee.jpg`
+  in Symmetry without a model gave 58, "Loose symmetry: the halves echo each other in part.",
+  Mirror shapes 31.2 / 70 (0.45), Tone balance 26.3 / 30 (6.2%), three tips, "Measured in 1-7 ms",
+  axis drawn and toggle redraws it. Synthetic mirrored coffee 100 (3 tips), flat white 100 with
+  low-detail tip, 400 x 600 portrait mirror 100 (356 x 535 CSS px inside the column at 390 px).
+  Study 01 coffee unchanged: 88, 3 objects (cup chosen, dining table, spoon), 47.7/60 + 25.0/25 +
+  15.0/15, four tips, 2588 ms graphics card. Loading the model with the portrait on the plate
+  auto-analysed it (1 "sports ball", 2781 ms). Keyboard: Enter on the switch, Tab order in
+  Symmetry skips the canvas (studies, photo button, axis checkbox, summary), Space toggles the
+  axis, Enter opens the measurement note; in Study 01 Tab reaches the canvas and ArrowRight starts
+  point mode (43.0/60, 3 tips). No console errors.
+- Headless Chrome (processor) and the layout script updated to `v=12`, regenerating all Study 01
+  screenshots in `raw/design/final-2026-12-29/` and adding ten Symmetry ones (empty laptop/390/320,
+  coffee laptop top/full, mirrored laptop, coffee phone 390, long name 320, portrait 390, blank
+  390). No horizontal overflow or out-of-view elements at 1440, 390, 320; study switch 286 x 46 px
+  with 44 px buttons at 320; canvas 781 x 521, 356 x 238, 286 x 191 px; reduced motion removes
+  transitions; headless coffee 88 (Study 01) and 58 (Symmetry); blank photo in Study 01 still
+  gives the no-detection state; console log only the known favicon 404.
+- `node tools/test-symmetry.mjs` 14/14, `node tools/test-composition.mjs` 19/19,
+  `node tools/check-site.mjs` passes (site 9.5 MB). Updated `wiki/specification.md` (new section
+  16), `wiki/design.md`, `wiki/roadmap.md`, `wiki/project.md`, `wiki/index.md` and added
+  `wiki/decisions/0003-symmetry-study.md`. Coffee calibration: 256 px sample gives 0.45 (58 total);
+  native 600 x 400 pixels give 0.437 (30.6/70, 57 total); resampling moves the second decimal.

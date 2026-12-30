@@ -129,6 +129,82 @@ Checked on the local server in Chromium (graphics card) and headless Chrome (pro
 - Console clean (no script errors); `node tools/test-composition.mjs` 19/19;
   `node tools/check-site.mjs` passes.
 
+### Study 02 — Symmetry on the same page (2026-12-29)
+
+After Study 01 and the Arial changes were live, the student chose a second study: mirror symmetry
+of the whole photograph around the vertical centre line, switchable on the same page (see
+`decisions/0003-symmetry-study.md`). It adds no model and no download.
+
+Design decisions:
+
+- **Study switch**: two adjacent rectangular index tabs above the plate, joined in a 1 px ink
+  frame: "01 Rule of Thirds" and "02 Symmetry". The number is Bodoni Moda italic in the accent
+  colour; the label is Arial uppercase with the section-title letter-spacing. The active tab fills
+  ink with paper text, the inactive tab stays transparent. Each is 44 px tall. It reads as a
+  running head or index pair rather than a pill toggle, matching the Spread layout. At 320 px the
+  pair fits on one row (286 x 46 px).
+- **Copy per study**: the switch updates the kicker ("Study No. 02 — Symmetry"), standfirst, empty
+  hint, mode line in the controls, utility line at the top right ("Symmetry · no model needed"),
+  canvas label and help, and the footer (a no-model privacy and limits paragraph replaces the
+  YOLO26n credits). In Study 02 the model button and download progress disappear and the
+  photograph chooser works without loading the model.
+- **Mirror axis overlay**: a full-height dashed vermilion line down the centre (`--ov-accent`
+  `#d94626` over `--ov-casing`), with a small filled tag "mirror axis" (`--ov-tag #b83b24`, text
+  `--ov-tag-text #fff8ef`, 5.4:1) placed just right of the axis near the top and flipped to the
+  left when it would cross the right edge or leave the canvas, so narrow photos get it on the
+  left. Dash, line widths, padding and text scale with the overlay scale so the line keeps the
+  same screen weight from phone to laptop. It uses the same `readStyle()` `--ov-*` tokens and
+  `--sans` stack as the Study 01 overlay.
+- **Axis toggle**: a "Show the mirror axis" checkbox in the Symmetry report (checked by default,
+  accent fill, 44 px target), shown once a photograph is measured; switching it off leaves the
+  photograph on its own.
+- **Report**: the same Spread sidebar and CSS-counter numbering (01 Symmetry report,
+  02 Breakdown, 03 Measurements, 04 Suggestions), Bodoni Moda score, two breakdown rows, one
+  measurement line, three or four tips, and an expandable "How symmetry is measured" that states
+  the vertical-axis limit and the blank-photo case. Before a photo is loaded the first section
+  shows a short "No photograph yet." message.
+- **Non-interactive plate**: in Study 02 the canvas has no crosshair cursor, no tab stop and no
+  pointer or arrow-key handling; the photo can only be swapped or the axis toggled. Study 01 keeps
+  its crosshair and tab stop only while its own report is showing.
+
+Final screenshots in `raw/design/final-2026-12-29/` (the Study 01 screenshots were regenerated
+with the study switch present):
+
+- `symmetry-empty-laptop-1440.png`, `symmetry-empty-phone-390.png`, `symmetry-empty-phone-320.png`
+- `symmetry-laptop-1440-top.png`, `symmetry-laptop-1440-full.png`,
+  `symmetry-laptop-1440-mirror.png`
+- `symmetry-phone-390.png`, `symmetry-phone-320-long-name.png`,
+  `symmetry-phone-390-portrait.png`, `symmetry-phone-390-blank.png`
+
+Checked locally on `detect.html?v=12` (in-app Chromium with graphics card, headless Chrome on the
+processor, and the automated layout script):
+
+- Coffee photo in Study 02 with no model loaded: score 58, "Loose symmetry: the halves echo each
+  other in part.", Mirror shapes 31.2 / 70 (0.45), Tone balance 26.3 / 30 (6.2%), three tips,
+  status "Left and right halves compared in N ms on this device.", run meta "Measured in N ms"
+  (1-7 ms), caption `coffee.jpg`; axis and tag drawn, toggle off/on redraws them (pixel checks).
+- Synthetic photos: exactly mirrored coffee 100 (three tips), flat white 100 with the low-detail
+  tip, 400 x 600 portrait mirror 100; at 390 px the portrait displays 356 x 535 px inside its
+  column with no overflow.
+- Switching: to Study 01 without a model, the photo stays and the status reads "Photograph ready.
+  Load the model to analyse it."; loading the model there analyses the photo at once (portrait:
+  1 "sports ball", 2781 ms). With the model loaded, coffee is unchanged at 88 (3 objects, cup
+  chosen, 47.7/60 + 25.0/25 + 15.0/15, four tips, 2588 ms), and each study restores its own
+  report, status, caption and overlay when switching back and forth.
+- Background detection: a detection finishing while Study 02 is showing leaves the Symmetry
+  report, caption, status, overlay and cursor untouched; switching to Study 01 then shows the
+  waiting result (2 objects, cup chosen, 87). Checked twice with MutationObserver; no stray clicks.
+- Keyboard: Enter on the switch changes study; in Study 02 Tab goes studies → photo button (accent
+  ring on the label) → axis checkbox → measurement note, skipping the canvas; Space toggles the
+  axis, Enter opens "How symmetry is measured"; in Study 01 Tab reaches the canvas and ArrowRight
+  starts point mode (43.0/60). Visible accent focus rings on all controls.
+- Layout and motion at 1440, 390 and 320 px: no horizontal overflow or out-of-view elements,
+  including the long file name; study switch 44 px tall on one row at 320 px; canvas 781 x 521,
+  356 x 238 and 286 x 191 px; the portrait fits its column; reduced motion removes the switch and
+  control transitions; console clean in-app, headless log only the known favicon 404.
+- Automated checks: `node tools/test-symmetry.mjs` 14/14, `node tools/test-composition.mjs`
+  19/19, `node tools/check-site.mjs` passes; `site/` holds 9.5 MB.
+
 ## Decisions
 
 - 2026-12-03: direction taken from Aperture, Are.na and Kinfolk; no CSS written yet.
@@ -148,3 +224,11 @@ Checked on the local server in Chromium (graphics card) and headless Chrome (pro
 - 2026-12-29: the student also asked for the title "Read the composition" in Arial bold, so `h1` now
   uses `--sans` at weight 700 (line-height 0.95, letter-spacing -0.02em). Bodoni Moda stays for the
   score, italic report band and small serif accents. Final screenshots regenerated.
+- 2026-12-29: Study 02 (mirror symmetry of the whole photograph around the vertical centre) added
+  on the same page, no model. Styled as two index tabs above the plate; axis in dashed vermilion
+  with dark casing and a "mirror axis" tag, flipped to the left on narrow photos; toggle inside
+  the Symmetry report; same Spread sections, score style and overlay font stack.
+- 2026-12-29: in Study 02 the plate is non-interactive (no crosshair, no tab stop) and background
+  Study 01 detections never overwrite the active report; switching keeps the photograph and each
+  study's own report, status, caption and overlay. Switching to Study 01 without the model keeps
+  the photograph and asks for the model; with the model ready it analyses at once.

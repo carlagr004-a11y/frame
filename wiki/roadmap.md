@@ -55,6 +55,22 @@ Tick an item only when it works and was checked. Add new items as they come up; 
   source/licence not documented; no sample photo is embedded in the page meanwhile)
 - [x] 320 px, keyboard, contrast and reduced-motion checks
 
+## Study 02: Symmetry on the same page (added 2026-12-29)
+
+- [x] Student chose mirror symmetry of the whole photograph around the vertical centre, switchable
+  on the same page as Study 01
+- [x] Pure symmetry module `site/symmetry.js` and 14 checks in `tools/test-symmetry.mjs`
+- [x] Score 70 mirror shapes + 30 tone balance, bands, breakdown, measurement, 3-4 tips
+- [x] Study switch on `detect.html`: shared photograph, per-study copy/status/report, Symmetry
+  works without a model
+- [x] Mirror axis overlay with dark casing, "mirror axis" tag and show/hide toggle
+- [x] Local browser checks: no-model measurement, switching both ways, model load, background
+  detection isolation, keyboard, axis toggle, 1440/390/320 layout, portrait, blank and mirrored
+  photos
+- [x] Wiki decision note 0003, specification (section 16) and design updated
+- [ ] Live page checked after publishing
+- [ ] Tried on the student's phone (study switch, score and layout; timing with no model)
+
 ## Milestone 6: test, document, publish
 
 - [ ] Tested on Chrome/Edge and phone, WebGPU and WebAssembly
@@ -70,5 +86,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - Architecture detection (OWLv2 in the browser, or a custom YOLO26n trained on architecture data).
 - Secondary subjects and relationships between them.
 - More composition checks: horizon level, visual balance, leading lines, headroom.
+- Symmetry on other axes or at off-centre positions (horizontal, diagonal, radial), and a live
+  camera symmetry preview reusing `site/symmetry.js`.
 - Camera capture; save/share the annotated result.
 - More languages; a larger user test with photography students.

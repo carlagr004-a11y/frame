@@ -1,16 +1,18 @@
 # Project
 
-Status: 2026-12-29. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; the public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
+Status: 2026-12-29. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; Study 02 (Symmetry, no model needed) has been added on the same page and checked locally. The public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
 
 Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
 Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)
 
 ## Idea
 
-FRAME is a browser-based AI photography composition analyzer. A visitor uploads a photograph and
-receives a visual composition report: the main subject outlined, a rule-of-thirds grid with
-measurements, a score with a breakdown, and short suggestions for improvement. All analysis runs in
-the visitor's browser; photographs never leave the device.
+FRAME is a browser-based AI photography composition analyzer with two studies on one page. In
+Study 01, a visitor uploads a photograph and receives a visual composition report: the main subject
+outlined, a rule-of-thirds grid with measurements, a score with a breakdown, and short suggestions
+for improvement. Study 02 compares the left and right halves of the whole photograph around the
+vertical centre line and scores mirror symmetry, with no model needed. All analysis runs in the
+visitor's browser; photographs never leave the device.
 
 ## What a visitor does
 
@@ -19,6 +21,9 @@ the visitor's browser; photographs never leave the device.
 3. Reads the annotated result: main subject, thirds grid, nearest intersection, score and tips.
 4. Can correct the main subject by tapping another detected candidate, or by tapping the subject when
    the detector finds nothing.
+5. Can switch to Study 02 — Symmetry, which draws the mirror axis and reports how closely the two
+   halves mirror each other, with a breakdown, measurements and tips. It works before the model is
+   loaded.
 
 ## Input and output
 
@@ -39,6 +44,8 @@ laptop at home. The core experience must work at 320 px wide and on desktop, wit
 - Browser detector: YOLO26n exported to ONNX, run with ONNX Runtime Web in a Web Worker. Chosen for
   size (5.5 MB `.pt`; about 10 MB ONNX) and speed on phones. License AGPL-3.0; the site code is
   published under AGPL-3.0.
+- Study 02 (Symmetry) needs no model: `site/symmetry.js` compares a 256 px sample of the
+  photograph's pixels in the page in a few milliseconds.
 - Main subject: a JavaScript port of the student's heuristic (confidence, size, position, semantics),
   plus tap-to-correct. YOLO26n knows 80 everyday classes; it cannot detect buildings, arches or
   balconies. Those are a later milestone.
@@ -64,7 +71,8 @@ elegant typography). The photograph is the main visual event; the interface stay
 
 ## Deadline and must-haves
 
-Due in 2-3 weeks. The submitted version contains the core report only: upload and examples, main
+Due in 2-3 weeks. The submitted version contains the core report: upload and examples, main
 subject detection with tap correction, rule-of-thirds overlay and measurements, score with breakdown,
-short tips, phone and laptop support, credits and limits. Architecture detection, secondary subjects,
-camera capture and extra composition rules are later milestones.
+short tips, phone and laptop support, credits and limits. Study 02 (mirror symmetry of the whole
+photograph) was added beyond the first scope on the same page. Architecture detection, secondary
+subjects, camera capture and further composition rules are later milestones.

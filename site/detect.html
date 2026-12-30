@@ -119,6 +119,58 @@
         color: var(--ink-soft);
       }
 
+      /* study switch */
+      .studies {
+        display: flex;
+        flex-wrap: wrap;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 0 1rem;
+        border: 1px solid var(--ink);
+      }
+      .study-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1rem;
+        border: 0;
+        border-right: 1px solid var(--ink);
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        line-height: 1.2;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          background-color 140ms ease,
+          color 140ms ease;
+      }
+      .study-btn:last-child {
+        border-right: 0;
+      }
+      .study-no {
+        font-family: var(--serif);
+        font-style: italic;
+        font-size: 1rem;
+        font-weight: 400;
+        letter-spacing: 0;
+        line-height: 1;
+        text-transform: none;
+        color: var(--accent);
+      }
+      .study-btn[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .study-btn[aria-pressed="true"] .study-no {
+        color: var(--paper);
+      }
+
       /* controls */
       .controls {
         display: flex;
@@ -651,6 +703,9 @@
         .btn:not(.btn-solid):not(:has(input:disabled)):hover .file-name {
           color: var(--paper);
         }
+        .study-btn:not([aria-pressed="true"]):hover {
+          background: var(--paper-2);
+        }
         .cand:not([aria-pressed="true"]):hover {
           background: var(--paper-2);
         }
@@ -694,6 +749,17 @@
         }
         .standfirst {
           font-size: 0.9rem;
+        }
+        .studies {
+          width: 100%;
+        }
+        .study-btn {
+          flex: 1 1 0;
+          justify-content: center;
+          gap: 0.4rem;
+          padding: 0.5rem 0.45rem;
+          font-size: 0.64rem;
+          letter-spacing: 0.07em;
         }
         .controls {
           gap: 0.55rem;
@@ -745,15 +811,36 @@
 
       <header class="masthead">
         <div>
-          <p class="kicker">Study No. 01 — Rule of Thirds</p>
+          <p class="kicker" id="kicker">Study No. 01 — Rule of Thirds</p>
           <h1>Read the composition</h1>
         </div>
-        <p class="standfirst">
+        <p class="standfirst" id="standfirst">
           Choose a photograph. FRAME finds a likely main subject, draws the Rule of Thirds grid,
           measures the placement and gives a score with its reasons. You can correct the subject by
           tapping another box or by placing a point yourself. The photograph stays on this device.
         </p>
       </header>
+
+      <div class="studies" role="group" aria-label="Choose a study">
+        <button
+          id="study-thirds"
+          class="study-btn"
+          type="button"
+          aria-pressed="true"
+          aria-label="Study 01: Rule of Thirds"
+        >
+          <span class="study-no">01</span> Rule of Thirds
+        </button>
+        <button
+          id="study-symmetry"
+          class="study-btn"
+          type="button"
+          aria-pressed="false"
+          aria-label="Study 02: Symmetry"
+        >
+          <span class="study-no">02</span> Symmetry
+        </button>
+      </div>
 
       <div class="controls" role="group" aria-label="Model and photograph">
         <button id="load-model" class="btn btn-solid" type="button">
@@ -786,7 +873,7 @@
             <p id="photo-empty" class="photo-empty">
               <span class="empty-kicker">Plate 01</span>
               <span class="empty-title">Your photograph will appear here.</span>
-              <span class="empty-hint">Load the model and choose a photograph to begin.</span>
+              <span id="empty-hint" class="empty-hint">Load the model and choose a photograph to begin.</span>
             </p>
           </div>
           <figcaption class="plate-caption">
@@ -874,20 +961,98 @@
               </p>
             </details>
           </div>
+
+          <div id="symmetry-report" hidden>
+            <section class="section" aria-labelledby="symmetry-heading">
+              <h2 class="section-title" id="symmetry-heading">
+                <span aria-hidden="true"></span> Symmetry report
+              </h2>
+              <div id="symmetry-empty">
+                <p class="score-band">No photograph yet.</p>
+                <p class="subject-note">
+                  Choose a photograph to compare its left and right halves around the vertical
+                  centre line. No model or download is needed; the photograph stays on this device.
+                </p>
+              </div>
+              <div id="symmetry-score" hidden>
+                <div class="score-head">
+                  <span id="symmetry-score-number" class="score-number">0</span>
+                  <span class="score-unit">/ 100</span>
+                </div>
+                <p id="symmetry-score-band" class="score-band"></p>
+                <p class="fine">This is a rule of thumb, not a verdict.</p>
+                <div class="actions">
+                  <label class="check">
+                    <input id="axis-toggle" type="checkbox" checked />
+                    Show the mirror axis
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <div id="symmetry-detail" hidden>
+              <section class="section" aria-labelledby="symmetry-breakdown-heading">
+                <h3 class="section-title" id="symmetry-breakdown-heading">
+                  <span aria-hidden="true"></span> Breakdown
+                </h3>
+                <ul id="symmetry-breakdown" class="breakdown" role="list"></ul>
+              </section>
+
+              <section class="section" aria-labelledby="symmetry-measure-heading">
+                <h3 class="section-title" id="symmetry-measure-heading">
+                  <span aria-hidden="true"></span> Measurements
+                </h3>
+                <p id="symmetry-measurements" class="measure-text"></p>
+              </section>
+
+              <section class="section" aria-labelledby="symmetry-tips-heading">
+                <h3 class="section-title" id="symmetry-tips-heading">
+                  <span aria-hidden="true"></span> Suggestions
+                </h3>
+                <ol id="symmetry-tips" class="tips" role="list"></ol>
+              </section>
+
+              <details>
+                <summary>How symmetry is measured</summary>
+                <p>
+                  FRAME takes a small copy of the photograph and compares each pixel on the left
+                  half with the pixel at the same height on the flipped right half. Mirror shapes
+                  (70 points) is how closely the light and dark areas line up, from 0 (no match) to
+                  1 (a perfect mirror). Tone balance (30 points) compares the average brightness and
+                  colour of the two halves; identical averages give the full 30 points.
+                </p>
+                <p>
+                  Only a vertical axis at the centre of the frame is measured: left-to-right mirror
+                  symmetry. Symmetrical objects placed off-centre, rotation, or symmetry along a
+                  diagonal are not measured. A blank or single-colour photograph matches itself and
+                  can score highly even though there is little to see.
+                </p>
+                <p>
+                  The score is a rule of thumb, not a verdict. Symmetry is one compositional choice;
+                  off-centre and asymmetric photographs can be strong too.
+                </p>
+              </details>
+            </div>
+          </div>
         </aside>
       </main>
 
       <footer>
-        <p>
+        <p id="footer-thirds">
           YOLO26n © Ultralytics, AGPL-3.0. The model runs in your browser with ONNX Runtime Web and
           stays on this device. It knows 80 everyday classes: people, animals and common objects. It
           does not recognise buildings, arches or balconies.
           <a href="https://www.ultralytics.com/license">License</a>
         </p>
+        <p id="footer-symmetry" hidden>
+          Study 02 uses no model and no download: the left and right halves of the photograph are
+          compared in your browser, and the photograph stays on this device. Only a vertical mirror
+          axis at the centre of the frame is measured.
+        </p>
         <p class="credit-mark">FRAME</p>
       </footer>
     </div>
 
-    <script type="module" src="./detect.js?v=11"></script>
+    <script type="module" src="./detect.js?v=12"></script>
   </body>
 </html>
