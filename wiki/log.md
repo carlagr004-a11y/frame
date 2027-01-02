@@ -550,3 +550,38 @@ research, data, train, build, test, publish, fix, decision.
   `raw/design/palette-2027-01-02/` regenerated; title area looks clean at 1440, 390 and 320 px
   for all three studies.
 - Wiki updated: specification 16.8 and 17.8, design and this log. Next: push and live check.
+
+## [2027-01-02] publish | Study 03 and the new title area live and checked
+
+- Pushed commits `ed8ed79`, `1623fe4`, `51e7307`, `1c5c653` and `16d9ae9` to `main`;
+  GitHub Actions "Publish site" run 53302187428 succeeded in 20 s.
+- Live check of https://carlagr004-a11y.github.io/frame/detect.html?v=16 (headless Chrome CDP
+  script, 36/36 checks):
+  - Modules: live HTML loads `./detect.js?v=16`; imports `composition.js?v=16`, `palette.js?v=16`
+    and `symmetry.js?v=16` are all served; `detect.js` has no kicker; `palette.js` has the looks,
+    `applyLook` and the recipes; the Study 01 warm opener and Study 02 plain wording are intact.
+  - Title area at 985 and 390 px: no `#kicker` or `.kicker` anywhere; title "Read the
+    composition"; the same general explanation on every snapshot ("Use FRAME to help you correct
+    and improve your photo composition. Choose a photograph and explore the studies below —
+    everything runs on this device."); three study tabs present.
+  - Study 03 live without any model, with coffee: 34 ms; "Warm and vivid, with one main colour and
+    very strong contrast."; Terracotta 32%, Orange 30%, Charcoal 17%, Deep red 11%, Peach 10%;
+    four tips (opener, Muted "Worth trying.", Warm "...golden, glowing feel.", taste reminder);
+    seven look buttons, Original selected, Save hidden; plate 03 and the Study 03 footer.
+  - Looks and saving live: Warm shows "Warm look — coffee.jpg" and Save; Save downloads
+    `coffee-warm.jpg` (72,859 bytes, valid JPEG) and the status reads "Saved the Warm look as
+    coffee-warm.jpg."; Black and white has zero channel difference; Original restores the exact
+    original pixel hash and hides Save; Enter on a focused Muted chip selects it with a solid 2 px
+    rgb(184, 59, 36) outline.
+  - Switching live: Symmetry with coffee gives 58 "Loose symmetry: the halves echo each other in
+    part." in 14 ms; Palette returns with Muted kept; Study 01 without the model hides its report
+    and says "Photograph ready. Load the model to analyse it."; after loading the model (processor)
+    coffee gives 3 objects in 366 ms, cup, 88, "Many of the measurable choices work together." and
+    four plain tips; Cool chosen in Palette is cooler than Original, survives a round trip to
+    Study 01 (88 report restored) and back with the same pixel hash.
+  - Phone 390 px: 390/390, no sideways scroll or out-of-view elements, all targets at least 44 px,
+    title area intact, Cool look kept. Console only the live `favicon.ico` 404.
+- Live screenshots saved in `raw/design/palette-2027-01-02/`: `live-v16-laptop-985.png`,
+  `live-v16-thirds-985.png`, `live-v16-phone-390.png`.
+- Roadmap: Study 03 live-check item ticked; the student's phone test is still open. Specification
+  section 17 status and design notes updated to match.

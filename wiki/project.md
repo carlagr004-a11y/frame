@@ -1,6 +1,6 @@
 # Project
 
-Status: 2027-01-02. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; Study 02 (Symmetry, no model needed) and Study 03 (Colour palette and six looks, no model needed) are on the same page and checked locally. The public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
+Status: 2027-01-02. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; Study 02 (Symmetry, no model needed) and Study 03 (Colour palette and six looks, no model needed) are on the same page and live and checked. The title area now has no study line above "Read the composition" and one general FRAME explanation for all studies. The public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
 
 Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
 Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)
@@ -58,7 +58,7 @@ laptop at home. The core experience must work at 320 px wide and on desktop, wit
   photograph's pixels in the page in a few milliseconds.
 - Study 03 (Palette) needs no model either: `site/palette.js` reads warmth, colour strength,
   contrast, colour range and up to five swatches from a 256 px sample, and applies six simple look
-  recipes to the working copy for preview and JPEG saving (`detect.html?v=15`).
+  recipes to the working copy for preview and JPEG saving (`detect.html?v=16`).
 - Main subject: a JavaScript port of the student's heuristic (confidence, size, position, semantics),
   plus tap-to-correct. YOLO26n knows 80 everyday classes; it cannot detect buildings, arches or
   balconies. Those are a later milestone.

@@ -358,7 +358,17 @@ the title-area change: 180/180):
   row; look chips wrap cleanly; blank.png gives the high-contrast and vivid tips, flat-white.png
   gives three tips and one cream swatch, portrait-mirror.png gives warm then black and white.
   Reduced motion zeroes transitions; console only the known favicon 404.
-- Not yet checked: live page and the student's phone.
+- Live check (2027-01-02, commits `1c5c653` and `16d9ae9`, `detect.html?v=16`, 36/36 checks):
+  live modules served; no study line above the title and the same general explanation on every
+  snapshot at 985 and 390 px; coffee palette 34 ms with Terracotta 32% first and four tips; Warm
+  look saved as `coffee-warm.jpg` (72,859 bytes, valid JPEG); Black and white zero channel
+  difference; Original restores the exact hash; Enter selects Muted with a solid 2 px accent
+  outline; Symmetry coffee 58, Palette keeps Muted; Study 01 without the model asks for it and
+  after loading scores 88 (3 objects, 366 ms, processor); Cool survives a round trip; phone 390
+  has no sideways scroll, all targets at least 44 px and keeps Cool. Console only the known
+  `favicon.ico` 404. Live screenshots: `live-v16-laptop-985.png`, `live-v16-thirds-985.png`,
+  `live-v16-phone-390.png`.
+- Still to check: the student's phone.
 
 ## Decisions
 

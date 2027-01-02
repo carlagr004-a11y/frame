@@ -101,12 +101,14 @@ Tick an item only when it works and was checked. Add new items as they come up; 
   this look (JPEG) for non-original looks with a clean download name, hidden for Original
 - [x] Local browser checks on `detect.html?v=15` (177/177): preview pixels for every look and
   Original, caching, keyboard, saved JPEGs and long name, study switching, background detection
-  isolation, 1440/390/320 layout, blank/flat/portrait photos, reduced motion; screenshots in
-  `raw/design/palette-2027-01-02/`
+  isolation, 1440/390/320 layout, blank/flat/portrait photos, reduced motion; re-run on
+  `detect.html?v=16` after the title-area change (180/180, including no study line above the
+  title and one general explanation on every study); screenshots in `raw/design/palette-2027-01-02/`
 - [x] Shared accessibility tweaks: 44 px summary toggles at every width, 44 px footer link tap
   area, ink-bordered unselected look chips, stacked three-column study tabs at 600 px and below
 - [x] Wiki decision note 0006, specification (section 17), design, project, log and index updated
-- [ ] Live page checked after publishing
+- [x] Live page checked after publishing (2027-01-02, `detect.html?v=16`, commit `16d9ae9`;
+  36/36 live checks at 985 and 390 px)
 - [ ] Tried on the student's phone
 
 ## Milestone 6: test, document, publish

@@ -652,9 +652,9 @@ The expandable "How symmetry is measured" section and the footer say:
 
 ## 17. Study 03: Colour palette and six looks
 
-Status: built and checked locally on 2027-01-02 (`detect.html?v=15`); live check and phone test
-pending. Pure maths in `site/palette.js`; page logic in `site/detect.js`; decision in
-`wiki/decisions/0006-palette-study.md`.
+Status: live and checked on 2027-01-02 (`detect.html?v=16`, commit `16d9ae9`); the student's
+phone test is still pending. Pure maths in `site/palette.js`; page logic in `site/detect.js`;
+decision in `wiki/decisions/0006-palette-study.md`.
 
 ### 17.1 What it does
 
@@ -957,6 +957,9 @@ The "How the palette is measured" section and footer say:
   and one swatch; blank gives high contrast then vivid; portrait mirror gives warm then black
   and white.
 - [x] Local end-to-end check passes 177/177 on `detect.html?v=15` at 1440, 390 and 320 px;
-  screenshots in `raw/design/palette-2027-01-02/`.
-- [ ] Live page checked after publishing.
+  re-run passes 180/180 on `detect.html?v=16` after the title-area change (no kicker, one general
+  explanation on every study); screenshots in `raw/design/palette-2027-01-02/`.
+- [x] Live page checked after publishing (2027-01-02, `detect.html?v=16`, commit `16d9ae9`,
+  36/36 live checks at 985 and 390 px; live screenshots `live-v16-laptop-985.png`,
+  `live-v16-thirds-985.png`, `live-v16-phone-390.png`).
 - [ ] Tried on the student's phone.
