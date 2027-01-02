@@ -14,12 +14,10 @@ import {
   scoreBox,
   scorePoint,
   thirdPoints,
-} from './composition.js?v=15';
-import { LOOKS, ORIGINAL, analysePalette, applyLook, lookInfo, lookName } from './palette.js?v=15';
-import { analyseSymmetry } from './symmetry.js?v=15';
+} from './composition.js?v=16';
+import { LOOKS, ORIGINAL, analysePalette, applyLook, lookInfo, lookName } from './palette.js?v=16';
+import { analyseSymmetry } from './symmetry.js?v=16';
 
-const kicker = document.querySelector('#kicker');
-const standfirst = document.querySelector('#standfirst');
 const studyThirds = document.querySelector('#study-thirds');
 const studySymmetry = document.querySelector('#study-symmetry');
 const studyPalette = document.querySelector('#study-palette');
@@ -86,12 +84,11 @@ const paletteDetail = document.querySelector('#palette-detail');
 const paletteBreakdownList = document.querySelector('#palette-breakdown');
 const paletteTips = document.querySelector('#palette-tips');
 
+// The standfirst above the study tabs is one general description of FRAME; it does not change
+// with the study. Only the plate number, hints, canvas labels and help text are per study.
 const STUDY_COPY = {
   thirds: {
     plate: 'Plate 01',
-    kicker: 'Study No. 01 — Rule of Thirds',
-    standfirst:
-      'Choose a photograph. FRAME finds a likely main subject, draws the Rule of Thirds grid, measures the placement and gives a score with its reasons. You can correct the subject by tapping another box or by placing a point yourself. The photograph stays on this device.',
     emptyHint: 'Load the model and choose a photograph to begin.',
     canvasLabel: 'Your photograph with detected subjects and the Rule of Thirds grid',
     canvasHelp:
@@ -99,9 +96,6 @@ const STUDY_COPY = {
   },
   symmetry: {
     plate: 'Plate 02',
-    kicker: 'Study No. 02 — Symmetry',
-    standfirst:
-      'Choose a photograph. FRAME compares its left and right halves around the vertical centre line and shows how closely they mirror each other, with a score, measurements and suggestions. No model or download is needed, and the photograph stays on this device.',
     emptyHint: 'Choose a photograph to measure its mirror symmetry.',
     canvasLabel: 'Your photograph with a vertical mirror axis down the centre',
     canvasHelp:
@@ -109,9 +103,6 @@ const STUDY_COPY = {
   },
   palette: {
     plate: 'Plate 03',
-    kicker: 'Study No. 03 — Colour palette',
-    standfirst:
-      'Choose a photograph. FRAME reads its colours, shows the main colours as swatches and suggests looks worth trying, with plain reasons. Preview black and white, warm, cool, muted, vivid or high contrast on the photograph and save one as a JPEG if you like it. No model or download is needed, and the photograph stays on this device.',
     emptyHint: 'Choose a photograph to read its palette and try six looks.',
     canvasLabel: 'Your photograph with the selected look previewed',
     canvasHelp:
@@ -686,8 +677,6 @@ function updateStudyUi() {
   const isPalette = state.study === 'palette';
   const copy = STUDY_COPY[state.study];
 
-  kicker.textContent = copy.kicker;
-  standfirst.textContent = copy.standfirst;
   emptyHint.textContent = copy.emptyHint;
   plateNo.textContent = copy.plate;
   plateEmptyNo.textContent = copy.plate;
