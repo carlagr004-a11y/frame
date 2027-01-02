@@ -652,9 +652,9 @@ The expandable "How symmetry is measured" section and the footer say:
 
 ## 17. Study 03: Colour palette and six looks
 
-Status: live and checked on 2027-01-02 (`detect.html?v=16`, commit `16d9ae9`); the student's
-phone test is still pending. Pure maths in `site/palette.js`; page logic in `site/detect.js`;
-decision in `wiki/decisions/0006-palette-study.md`.
+Status: live and checked on 2027-01-02 (`detect.html?v=16`, commit `16d9ae9`), and tried by the
+student on their phone. Pure maths in `site/palette.js`; page logic in `site/detect.js`; decision
+in `wiki/decisions/0006-palette-study.md`.
 
 ### 17.1 What it does
 
@@ -962,4 +962,5 @@ The "How the palette is measured" section and footer say:
 - [x] Live page checked after publishing (2027-01-02, `detect.html?v=16`, commit `16d9ae9`,
   36/36 live checks at 985 and 390 px; live screenshots `live-v16-laptop-985.png`,
   `live-v16-thirds-985.png`, `live-v16-phone-390.png`).
-- [ ] Tried on the student's phone.
+- [x] Tried on the student's phone (2027-01-02): the student reported it works really well on the
+  phone.

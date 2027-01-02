@@ -585,3 +585,9 @@ research, data, train, build, test, publish, fix, decision.
   `live-v16-thirds-985.png`, `live-v16-phone-390.png`.
 - Roadmap: Study 03 live-check item ticked; the student's phone test is still open. Specification
   section 17 status and design notes updated to match.
+
+## [2027-01-02] test | Study 03 and the new title area tried on the student's phone
+
+- The student opened the live page on their phone and reported that it works really well.
+- Roadmap: both open phone items ticked (the plain-language tips and Study 03). The newest version
+  (`detect.html?v=16`) was also opened in the in-app browser for review.

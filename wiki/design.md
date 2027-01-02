@@ -368,7 +368,8 @@ the title-area change: 180/180):
   has no sideways scroll, all targets at least 44 px and keeps Cool. Console only the known
   `favicon.ico` 404. Live screenshots: `live-v16-laptop-985.png`, `live-v16-thirds-985.png`,
   `live-v16-phone-390.png`.
-- Still to check: the student's phone.
+- Phone check (2027-01-02): the student tried the live page on their phone and said it works
+  really well.
 
 ## Decisions
 

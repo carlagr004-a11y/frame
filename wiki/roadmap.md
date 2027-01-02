@@ -83,7 +83,8 @@ Tick an item only when it works and was checked. Add new items as they come up; 
   theoretical band lines/general principles/reminders kept; 30 composition checks and 21 symmetry
   checks pass; checked locally on `detect.html?v=14`
 - [x] Live page with plain-language tips checked after publishing (2026-12-30, `detect.html?v=14`)
-- [ ] Student tries the plain-language tips on their phone and says whether they read clearly
+- [x] Student tried the plain-language tips on their phone (2027-01-02): the page works really
+  well on the phone
 
 ## Study 03: Colour palette and six looks (added 2027-01-02)
 
@@ -109,7 +110,7 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [x] Wiki decision note 0006, specification (section 17), design, project, log and index updated
 - [x] Live page checked after publishing (2027-01-02, `detect.html?v=16`, commit `16d9ae9`;
   36/36 live checks at 985 and 390 px)
-- [ ] Tried on the student's phone
+- [x] Tried on the student's phone (2027-01-02): works really well on the phone
 
 ## Milestone 6: test, document, publish
 
