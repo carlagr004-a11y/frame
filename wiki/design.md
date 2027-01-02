@@ -277,6 +277,81 @@ Plain-language tips checked locally on `detect.html?v=14` (2026-12-30):
   loading the model (cup, 3 objects, 3339 ms, graphics card) with four plain tips; no console
   errors or sideways scroll.
 
+### Study 03 — Palette and six looks (2027-01-02)
+
+After the plain-language tips went live, the student asked for a third study about colour: read
+the palette and try filter looks on the photograph (decision 0006). It shares the page and the
+Spread layout, needs no model and adds no score.
+
+Design decisions:
+
+- **Third index tab**: "03 Palette" joins the two rectangular index tabs above the plate (three
+  joined tabs in a 1 px ink frame on a laptop). At 600 px and below the tabs become a
+  three-column grid with the number stacked over the label so all three stay 44 px tall and fit
+  the 286 px phone column (94.8 x 56.6 px each at 320 px).
+- **Report without a score**: 01 Palette report opens with the Bodoni Moda italic character line
+  ("Warm and vivid, with one main colour and very strong contrast."), then a thin bordered swatch
+  bar whose segments match the percentages, then up to five swatch rows (chip, colour name,
+  right-aligned percentage). Fine print underneath says it is a reading, not a verdict and colour
+  is a matter of taste. 02 Colour measurements keeps the same breakdown rows as the other
+  studies (Warmth, Colour strength, Contrast, Colour range) with the exact numbers in the
+  reasons. 03 Suggestions has three or four tips in the shared numbered style, opening with a
+  strength and ending with the reminder. The expandable "How the palette is measured" explains
+  the sample, recipes, saved JPEG and honest limits.
+- **Look strip under the plate**: the six looks and Original sit in a labelled group directly
+  below the caption, not in the sidebar, so on a phone the preview and the buttons that change it
+  stay together. Original is selected at the start. Unselected chips are transparent with an ink
+  border (not the hairline rule, for contrast); the selected chip fills ink with paper text, the
+  same pressed treatment as the study tabs. Chips wrap into three or four neat rows at 320 px and
+  are at least 44 px tall. "Save this look (JPEG)" sits below the chips and appears only for a
+  non-original look, full width at 600 px and below.
+- **Preview replaces overlays**: in Study 03 the plate shows the photograph with the chosen look
+  applied and nothing else — no grid, boxes or axis. The original pixels are never changed; each
+  look is cached as its own canvas. The caption becomes "{Name} look — file.jpg" and the run meta
+  stays "Measured in N ms".
+- **Shared accessibility tidy-up**: while checking Study 03, three small existing issues were
+  fixed globally: `<summary>` toggles are at least 44 px tall at every width (0.85rem padding,
+  the phone-only override removed); footer links get a 44 px tap area with padding and negative
+  margin; the look chips use an ink border when unselected. The study tabs stack their number and
+  label on phones. All targets in the automated check are at least 44 px at 1440, 390 and 320 px.
+
+Final screenshots in `raw/design/palette-2027-01-02/`: `palette-empty-laptop-1440.png`,
+`palette-empty-phone-390.png`, `palette-empty-phone-320.png`,
+`palette-coffee-original-laptop-1440.png`, `palette-coffee-warm-laptop-1440.png`,
+`palette-coffee-bw-laptop-1440.png`, `palette-coffee-original-phone-390.png`,
+`palette-coffee-vivid-phone-390.png`, `palette-coffee-vivid-phone-320.png`,
+`palette-blank-phone-390.png`, `palette-flat-phone-390.png`, `palette-portrait-phone-390.png`,
+`palette-long-name-phone-320.png`, `palette-regression-thirds-coffee-1440.png`,
+`palette-regression-palette-cool-1440.png`.
+
+Checked locally on `detect.html?v=15` (headless Chrome CDP script, 177/177 checks; unit checks
+26 + 30 + 21; `node tools/check-site.mjs` passes, site 9.6 MB):
+
+- Coffee at laptop width: character line "Warm and vivid, with one main colour and very strong
+  contrast.", swatches terracotta 32%, orange 30%, charcoal 17%, deep red 11%, peach 10%,
+  measured in 35–36 ms. Tips: the affirmative opener, Muted ("...so the muted look could soften
+  them for a quieter, film-like feel. Worth trying."), "You could also try the Warm look: the
+  photo already leans warm...", reminder.
+- Previews measured from canvas pixels: Black and white has zero channel difference; Warm is
+  warmer and Cool cooler than Original; Muted lowers chroma; Vivid raises it; High contrast
+  widens the tone range; all six hashes differ from Original and from each other; switching back
+  to Original restores the original hash; re-selecting a cached look gives identical pixels.
+- Saving: Warm downloads `coffee-warm.jpg` (72,859 bytes, JPEG markers at both ends); the long
+  name saves as `...-2026-12-29-warm.jpg`; the button resets to "Save this look (JPEG)" and Save
+  disappears for Original. Captions and status lines change as specified.
+- Keyboard: Enter on the focused Muted chip selects it with a solid 2 px accent outline; tab
+  order starts 01, 02, 03, then the photo button, the seven look chips and Save; the canvas has
+  no tab stop and no crosshair in Study 03.
+- Switching: coffee's Muted look survives a round trip to Symmetry and back; Study 01 without
+  the model hides its report; after the model loads in the background on the processor (3
+  objects, cup), switching to Palette and choosing Cool is not disturbed, and switching back to
+  Study 01 shows its report again.
+- Phone 390 and 320: no sideways scroll or out-of-view elements; three study tabs fit in one
+  row; look chips wrap cleanly; blank.png gives the high-contrast and vivid tips, flat-white.png
+  gives three tips and one cream swatch, portrait-mirror.png gives warm then black and white.
+  Reduced motion zeroes transitions; console only the known favicon 404.
+- Not yet checked: live page and the student's phone.
+
 ## Decisions
 
 - 2026-12-03: direction taken from Aperture, Are.na and Kinfolk; no CSS written yet.
@@ -317,3 +392,9 @@ Plain-language tips checked locally on `detect.html?v=14` (2026-12-30):
   a band-based warm line ("It's a very strong start, but you could still ..."), the second with
   "You could also ...". Band lines, general principles and closing reminders stay theoretical.
   Details in decision 0005.
+- 2027-01-02: Study 03 (colour palette and six looks) added on the same page, no model and no
+  colour score. Three index tabs; report with character line, swatch bar and list, four
+  measurement rows, three or four suggestions to try and an expandable method/limits note; look
+  strip under the plate caption (Original plus six looks), ink-bordered chips, ink fill for the
+  selected look, and a save button that appears only for a non-original look. Shared fixes:
+  44 px summary toggles at every width and footer link tap areas. Details in decision 0006.

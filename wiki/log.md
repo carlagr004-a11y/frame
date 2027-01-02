@@ -483,3 +483,51 @@ research, data, train, build, test, publish, fix, decision.
   console errors.
 - Roadmap: live-check item ticked. Waiting on the student to try the plain-language tips on their
   phone.
+
+## [2027-01-02] build | Study 03: colour palette, six looks, preview and JPEG save
+
+- Student choices for the new third study: "Read palette + try looks"; "Six simple looks" (Black
+  and white, Warm, Cool, Muted, Vivid, High contrast); "Suggestions to try" — a reason and
+  "Worth trying.", colour is a matter of taste, no colour score. Recorded in decision 0006.
+- New pure module `site/palette.js`: reads a 256 px sample (warmth, colour strength, contrast,
+  colour range, skin-like share used only for gentle wording), up to five named swatches from a
+  deterministic 5-means in RGB with whole percentages summing to 100, bands, character line,
+  four breakdown rows, and 3–4 plain-language suggestions (highlight, look advice with "Worth
+  trying.", fallback compare line, always the taste reminder; flat pictures get three tips).
+  Six look recipes and `applyLook` (new buffer, alpha kept, input untouched). `tools/test-palette.mjs`
+  26 checks; `test-composition` 30 and `test-symmetry` 21 still pass.
+- Calibration on real fixtures (256 px sample, processor): coffee Warm and vivid, one main
+  colour, very strong contrast, terracotta 32% / orange 30% / charcoal 17% / deep red 11% /
+  peach 10%, tips Muted then Warm (42 ms); zidane Slightly warm and muted, one main colour,
+  strong contrast, Black and white then Warm (11 ms); bus Neutral and gently coloured, wide
+  range, very strong contrast, Black and white then Warm (19 ms); grace Neutral and colourful,
+  wide range, very strong contrast, Black and white then Warm (18 ms); blank Slightly warm and
+  muted, soft contrast, beige 100%, High contrast then Vivid (4 ms); flat white Nearly neutral,
+  soft contrast, cream 100%, three tips (6 ms); portrait mirror Neutral and gently coloured, wide
+  range, strong contrast, deep blue 82% / orange 13% / peach 5%, Warm then Black and white
+  (17 ms).
+- `site/detect.html` and `site/detect.js`: third tab "03 Palette"; palette report (character
+  line, swatch bar and list, four measurement rows, suggestions, expandable method and limits)
+  with no score; look strip below the plate caption built from the module (Original plus six),
+  preview canvases cached per look from a once-read working copy, Save button only for
+  non-original looks saving `toBlob('image/jpeg', 0.92)` as `{name}-{slug}.jpg` (long name cut to
+  80 characters, forbidden characters replaced); dynamic Plate 01/02/03 labels; per-study status,
+  caption and meta; new photo resets the look to Original; switching studies keeps the look;
+  background detection does not touch Study 03.
+- Shared accessibility tweaks while checking: summary toggles 0.85rem padding at every width
+  (was 34 px on desktop), footer links get 44 px tap area through padding and negative margin,
+  unselected look chips use an ink border, three study tabs become a stacked three-column grid
+  at 600 px and below, save button full width on phones. Cache-busters bumped to `v=15`.
+- Local checks on `detect.html?v=15`: CDP harness passed 177/177 at 1440, 390 and 320 px.
+  Preview pixels match each recipe (black and white zero channel difference; warm/cool shift,
+  muted/vivid chroma, high contrast tone range; all six hashes distinct; Original restored;
+  cached looks identical). Enter on a focused look selects it with accent focus ring; tab order
+  starts with the three tabs, then photo, seven looks, Save; canvas has no tab stop. Warm saves
+  `coffee-warm.jpg` (72,859 bytes, valid JPEG) and the long name saves
+  `...-2026-12-29-warm.jpg`; Save hidden for Original. Study switching, model load and background
+  detection isolated; blank/flat/portrait give the expected tips; reduced motion zeroes
+  transitions; no sideways overflow; all targets at least 44 px; console only the known favicon
+  404. Screenshots in `raw/design/palette-2027-01-02/`. `node tools/check-site.mjs` passes
+  (site 9.6 MB).
+- Wiki updated: decision 0006, specification section 17, design, project, roadmap, index and this
+  log. Not yet checked: live page and the student's phone.

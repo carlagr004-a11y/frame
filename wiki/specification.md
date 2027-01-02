@@ -648,3 +648,307 @@ The expandable "How symmetry is measured" section and the footer say:
 - [x] Tried on the student's phone (2026-12-30): switch easy to find and tap, score and wording
   clear, measurement instant. Feedback: keep the theoretical suggestions and add individual,
   photograph-specific ones for both studies (being added).
+
+## 17. Study 03: Colour palette and six looks
+
+Status: built and checked locally on 2027-01-02 (`detect.html?v=15`); live check and phone test
+pending. Pure maths in `site/palette.js`; page logic in `site/detect.js`; decision in
+`wiki/decisions/0006-palette-study.md`.
+
+### 17.1 What it does
+
+- Reads the colours of a **whole photograph** and shows its main colours as swatches, a short
+  character line and four measurement rows. No object detection and no model: it works before
+  the model is downloaded and with no download at all.
+- Offers six looks — Black and white, Warm, Cool, Muted, Vivid, High contrast — plus Original,
+  previewed on the plate. A non-original look can be saved as a new JPEG made on the device.
+- Suggests one or two looks worth trying, with a plain reason and "Worth trying.", and says
+  colour is a matter of taste. **There is no colour score**, no points and no verdict.
+- Does not recognise objects, faces or skin and does not know how the photograph was lit or
+  edited; it reads pixels only.
+
+### 17.2 Sample and inputs
+
+- The working copy (long edge at most 1280 px) is drawn onto a temporary canvas so its long
+  edge is 256 px (`PALETTE_SAMPLE = 256`); width and height are rounded and at least 1.
+- Pixels are read once with `getImageData` and measured synchronously. The 256 px sample took
+  4-43 ms on the processor in calibration (coffee 42-43 ms; zidane 11 ms; bus 19 ms; grace
+  18 ms; blank 4 ms; flat white 6 ms; portrait mirror 17 ms); in-app Chromium reported 33-36 ms
+  for coffee. The look preview reads the working copy lazily the first time a look is shown.
+- `analysePalette(imageData)` returns `null` when the pixel buffer is missing, smaller than
+  `width * height * 4`, or the dimensions are not at least 1; the page then says "This
+  photograph could not be read for its colours."
+- The palette is measured whenever a photograph is loaded, whichever study is showing, and
+  kept until the next photograph so switching studies is instant.
+
+### 17.3 Measurements, bands and swatches
+
+Each sample pixel is taken as 0-1 red, green and blue. With `n` pixels:
+
+```text
+luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+chroma = max(r, g, b) - min(r, g, b)
+
+Warmth         = (sum of r - sum of b) / n                         range -1 (cool) to +1 (warm)
+Colour strength = mean chroma                                      range 0 (grey) to 1 (saturated)
+Contrast       = percentile(luma, 95%) - percentile(luma, 5%)      range 0 to 1
+meanLuma, lumaStd = mean and standard deviation of luma            (stored, not shown)
+
+Noticeably coloured pixel: chroma >= 0.1 and max(r, g, b) >= 0.06
+chromaticShare = coloured pixels / n
+Hue h of a coloured pixel in degrees 0-360 (standard HSV/HSL hue formula)
+hueConcentration = |sum over coloured pixels of chroma * e^(i*h)| / sum of chroma
+                   (0 when chromaticShare < 0.02; 1 is one hue, 0 is spread around the wheel)
+
+skinShare = share of pixels with hue 5-45 degrees, saturation chroma/max between 0.12 and 0.65,
+            max between 0.25 and 0.98 (a broad warm-skin colour range; used only to keep
+            suggestions gentle, never shown and never a face/skin detection)
+```
+
+Bands (used for the character line, the breakdown values and the candidate rules):
+
+| Measurement | Thresholds and labels |
+|---|---|
+| Warmth | `>= 0.1` Warm; `>= 0.035` Slightly warm; `> -0.035` Neutral; `> -0.1` Slightly cool; otherwise Cool |
+| Colour strength | `< 0.045` Nearly neutral; `< 0.1` Muted; `< 0.17` Gentle; `< 0.25` Lively; otherwise Vivid |
+| Contrast | `< 0.24` Soft; `< 0.46` Gentle; `< 0.68` Strong; otherwise Very strong |
+| Colour range | `chromaticShare < 0.06` Mostly neutral; else `hueConcentration >= 0.78` One main colour; `>= 0.52` Narrow range; `>= 0.3` Several colours; otherwise Wide range |
+
+**Swatches** (`buildSwatches`): pixels are counted into 8 x 8 x 8 = 512 RGB bins (32 levels per
+channel). Centres are seeded greedily from the fullest bins whose mean colour is at least 60 RGB
+units from every centre already chosen, up to five. Ten k-means iterations in RGB follow (stop
+early when no centre moves by more than 0.5 in total), then a final assignment. Clusters with
+under 2% of pixels are dropped unless they are the largest; centres are rounded to whole RGB,
+sorted by pixel count (ties by R, G, B), and named with `colourName`. Percentages are the
+cluster shares of the kept pixels, rounded to whole numbers that add up to 100 by largest
+remainder. Shares below 1% in the colour-range reason read "Fewer than 1% of the pixels".
+
+**Colour names** (`colourName`, HSL of the swatch colour): lightness `<= 0.085` black, `< 0.17`
+charcoal; saturation `< 0.11`: white (`l >= 0.955`), otherwise dark grey (`l < 0.44`), grey
+(`l < 0.68`), light grey (`l < 0.86`) or off-white; low saturation (`s < 0.28`) with hue 10-55
+and lightness 0.38-0.93 is warm grey (`l < 0.6`) or beige; hue 328-14 red (pink when light and
+not very saturated), 14-40 brown (dark), cream or peach (light), terracotta (hue under 28,
+lightness under 0.5, saturation at least 0.45) or orange, 40-68 cream or yellow, 68-92 olive,
+92-160 green, 160-195 teal, 195-250 blue, 250-295 purple, 295-328 magenta (pink when light).
+Otherwise brown with saturation under 0.45 is "muted brown"; lightness under 0.28 adds "deep",
+over 0.8 adds "pale", saturation under 0.28 adds "muted" (for example "deep blue", "pale blue",
+"muted green").
+
+**Character line** (`paletteLead`): "Nearly neutral, with {contrast} contrast." when colour
+strength is Nearly neutral; otherwise "{Warmth word} and {strength word}, with {variety phrase}
+and {contrast} contrast." The variety phrase is "one main colour", "a narrow range of colours",
+"several colours" or "a wide range of colours", and is left out entirely when colour range is
+Mostly neutral (so "Slightly warm and muted, with soft contrast.").
+
+**Breakdown** (four rows: Warmth, Colour strength, Contrast, Colour range):
+
+| Part | Value | Reason |
+|---|---|---|
+| Warmth | band label | When `abs(warmth) < 0.005`: "Red and blue are about equal on average, so the balance is neutral (0.00 on a scale from -1, cool, to +1, warm)." Otherwise: "Red is on average {abs(warmth)} {stronger if warm, weaker if cool} than blue ({+0.00 or -0.00} on a scale from -1, cool, to +1, warm)." |
+| Colour strength | band label | "Average colour strength is {chroma} out of 1 (0 is grey, 1 is fully saturated)." |
+| Contrast | band label | "The middle 90% of light and dark tones span {contrast} out of 1, from {p5} in the shadows to {p95} in the highlights." |
+| Colour range | band label | Mostly neutral: "{Fewer than 1% of the pixels or N% of the pixels} carry noticeable colour, so there is no clear hue to compare." Otherwise: "Hue concentration is {hueConcentration} out of 1 (1 is one hue, 0 is spread around the colour wheel); {N% of the pixels} carry noticeable colour." |
+
+All numbers in the breakdown and reasons are two decimals, except the coloured share, which is
+a whole percentage.
+
+### 17.4 The six looks
+
+Six looks plus Original, in this order, as named in `LOOKS` (and `ORIGINAL`):
+
+| Look | id / filename slug | Recipe, on 0-1 channels; each output is clamped back to 0-1 |
+|---|---|---|
+| Original | `original` | untouched working copy |
+| Black and white | `black-and-white` | `y = luma(r, g, b)`; `v = clamp01((y - 0.5) * 1.14 + 0.5)`; output `(v, v, v)` |
+| Warm | `warm` | `(r * 1.09 + 0.025, g * 1.02 + 0.005, b * 0.88)` |
+| Cool | `cool` | `(r * 0.89, g * 1.01 + 0.005, b * 1.10 + 0.02)` |
+| Muted | `muted` | `y = luma(r, g, b)`; each channel `c`: `0.045 + (y + (c - y) * 0.66) * 0.92` |
+| Vivid | `vivid` | `y = luma(r, g, b)`; each channel `c`: `(y + (c - y) * 1.42 - 0.5) * 1.05 + 0.5` |
+| High contrast | `high-contrast` | each channel `v`: `v < 0.5 ? 0.5 * (2v)^1.45 : 1 - 0.5 * (2 * (1 - v))^1.45` |
+
+`applyLook(data, lookId)` returns a new `Uint8ClampedArray`, leaves the input untouched, keeps
+alpha unchanged, and returns an unchanged copy for `original` or an unknown id. All names,
+slugs and recipes live in `site/palette.js`; the page builds its buttons from the module.
+
+### 17.5 Suggestions and wording
+
+Three or four tips, never generated by a model (usually four; three for flat photographs):
+
+1. **Highlight** — one positive sentence about what the palette already does: colour strength,
+   variety and contrast combined, for example "One strong family of colour gives the picture a
+   clear identity, and the strong light and shadow give it depth." Soft light adds "the soft,
+   even light gives it a calm mood"; gentle light adds nothing. Words used: near-neutral ("the
+   near-neutral tones keep the picture quiet and understated"), muted (warm / cool / other),
+   vivid or lively with one or two families of colour or with several/wide colours, gentle with
+   several/wide colours or warm or cool or other.
+2. **Flat branch** (`contrast < 0.03`): "There is almost no light or dark variation in this
+   picture, so the looks would change very little. A photograph with more colour and contrast
+   shows them at their best." — followed by the reminder (three tips total).
+3. **First suggestion**: "{Reason clause with 'the {name} look'}. Worth trying." The strongest
+   look candidate is used.
+4. **Second suggestion** (only when the second candidate has strength `>= 0.28`): "You could
+   also try the {Name} look: {reason clause with 'it'}." Otherwise: "You could also compare the
+   original with one of the other looks just to see: switching between two versions is the
+   quickest way to learn what suits a photograph." When no look has a candidate at all: "The
+   colours already feel balanced, so the original holds its own. You could still try a look to
+   see how it changes the mood." followed by the compare line and the reminder.
+5. **Reminder** (always last): "Colour is a matter of taste, not a rule: compare a look with the
+   original and keep what suits your eye."
+
+Look candidates are scored in `lookCandidates`; ties in strength are ordered Black and white,
+Muted, Vivid, High contrast, Warm, Cool:
+
+| Look | Condition | Strength | Reason clause (`{look}` → "the {name} look" first, "it" second) |
+|---|---|---|---|
+| Black and white | colour strength `>= 0.045`, best of: quiet colour `< 0.13` | `0.25 + (0.13 - chroma) / 0.13 * 0.75` | "the colours are already quiet and close to grey, so {look} could let the shapes and light stand out" (`chroma < 0.075`) or "the colours are soft and subdued, so {look} could give the light and shapes more presence" |
+| | One main colour and `chroma >= 0.075` | `0.5 + (hueConcentration - 0.78) * 1.6` | "nearly all the colour sits in one family, so {look} would lose little and could make the shapes and light stand out" |
+| | `chroma >= 0.2`, `chromaticShare >= 0.25`, `hueConcentration < 0.4` | `0.62 + (chroma - 0.2) * 0.6` | "many colours compete for attention, so {look} could quieten them and let the shapes and light lead" |
+| | `contrast >= 0.46` | `0.42 + (contrast - 0.46) * 1.1` | "the light already has strong darks and lights, so {look} could turn the picture bold and graphic" |
+| | The whole candidate is dropped when `chroma >= 0.22` and `hueConcentration >= 0.38` | — | rich, coherent colour is kept as it is |
+| Muted | `chroma >= 0.17` | `min(0.38 + (chroma - 0.17) / 0.22 * 0.55, 0.95)` | "there are lots of strong colours in the frame, so {look} could calm them and let the shapes come forward" (`chromaticShare >= 0.25` and `hueConcentration < 0.42`) or "the colours are strong and lively, so {look} could soften them for a quieter, film-like feel" |
+| | `0.13 <= chroma < 0.17` and `contrast >= 0.46` | `0.32 + (chroma - 0.13) / 0.04 * 0.18` | "the colours are fairly strong and the light is bold, so {look} could soften the palette for a calmer feel" |
+| Vivid | `0.045 <= chroma < 0.17` | `(0.28 + (0.17 - chroma) / 0.125 * 0.6) * (0.75 if skinShare >= 0.1 else 1)` | skin-like tones: "the colours are quiet and there are warm tones in the frame, so {look} could lift them gently without overdoing it"; muted: "the colours are quiet, so {look} could wake them up and make them come forward"; otherwise "the palette is gentle, so {look} could add energy and make the colours sing" |
+| High contrast | `contrast < 0.46` | `0.3 + (0.46 - contrast) / 0.46 * 0.62` | "the light is very soft and even, so {look} could give the picture more depth and punch" (`contrast < 0.22`) or "the light is fairly gentle, so {look} could deepen the shadows and brighten the highlights for more punch" |
+| Warm | `warmth >= 0.035` | `0.5` when `warmth >= 0.16`, else `0.52 + min((warmth - 0.035) * 1.6, 0.22)` | "the photo already leans warm, so {look} could lean into that golden, glowing feel" |
+| | `-0.03 <= warmth < 0.035` | `0.48 + 0.08 if skinShare >= 0.1 + 0.06 if meanLuma < 0.42` | "the light is fairly neutral, so {look} could add a gentle golden glow" |
+| Cool | `warmth <= -0.035` | `0.5` when `warmth <= -0.16`, else `0.52 + min((-warmth - 0.035) * 1.6, 0.22)` | "the photo already leans cool, so {look} could deepen that calm, crisp feel" |
+| | `-0.035 < warmth <= 0.03` | `0.48 + 0.08 if meanLuma > 0.58 - 0.1 if skinShare >= 0.1` | "the light is fairly neutral, so {look} could give the picture a fresh, calm cast" |
+
+Wording rules tested by `tools/test-palette.mjs`: tips contain no digits, no `%`, no unfilled
+`{placeholders}`, no "out of 1", "hue concentration", "chroma", "saturation", "pixel", "skin",
+"confidence", "should", "you must" or "this is wrong"; every first suggestion ends "Worth
+trying."; the reminder is always last; flat pictures get three tips.
+
+### 17.6 Calibration and test values
+
+Synthetic cases are in `node tools/test-palette.mjs` (26 checks). The calibration rows below came
+from the real module on a local copy of the fixtures (sample size in the header); timings are on
+the processor in headless Chrome.
+
+| Photograph | Sample, time | Warmth / strength / contrast | Range (hue conc., coloured share) | Character line | Swatches | Tips |
+|---|---|---|---|---|---|---|
+| `coffee.jpg` | 256 x 171, 42-43 ms | +0.419 / 0.419 / 0.749 | 0.99, 92% | Warm and vivid, with one main colour and very strong contrast. | terracotta 32% #a9441d, orange 30% #c87e49, charcoal 17% #290a05, deep red 11% #781e0b, peach 10% #ebcbad | Muted then Warm; skin share 0.24 |
+| `zidane.jpg` | 256 x 144, 11 ms | +0.071 / 0.097 / 0.580 | 0.88, 38% | Slightly warm and muted, with one main colour and strong contrast. | black 29% #080a09, muted brown 28% #61493e, muted brown 26% #362c25, grey 13% #86776e, beige 4% #cfc6b6 | Black and white then Warm |
+| `bus.jpg` | 192 x 256, 19 ms | -0.004 / 0.109 / 0.824 | 0.04, 38% | Neutral and gently coloured, with a wide range of colours and very strong contrast. | beige 23% #b2a596, grey 21% #767272, muted blue 20% #38485c, charcoal 20% #151826, beige 16% #ddd3cf | Black and white ("strong darks and lights") then Warm |
+| `grace.jpg` | 218 x 256, 18 ms | -0.015 / 0.201 / 0.745 | 0.23, 55% | Neutral and colourful, with a wide range of colours and very strong contrast. | charcoal 55% #18111f, orange 15% #bc7252, blue 11% #6e8ec6, blue 10% #486cb0, cream 9% #e8cec0 | Black and white then Warm |
+| `blank.png` | 256 x 171, 4 ms | +0.053 / 0.053 / 0.051 | 0.00, 0% | Slightly warm and muted, with soft contrast. | beige 100% #dfdbd2 | High contrast then Vivid |
+| `flat-white.png` | 256 x 171, 6 ms | +0.039 / 0.039 / 0.000 | 0.00, 0% | Nearly neutral, with soft contrast. | cream 100% #f6f3ec | Three tips: flat branch, no look suggested |
+| `portrait-mirror.png` | 171 x 256, 17 ms | -0.024 / 0.152 / 0.525 | 0.16, 98% | Neutral and gently coloured, with a wide range of colours and strong contrast. | deep blue 82% #22303e, orange 13% #dcac6f, peach 5% #f6e7cf | Warm then Black and white |
+
+Synthetic test fixtures in `tools/test-palette.mjs`: flat white image (one white swatch, three
+tips, "Fewer than 1% of the pixels"); neutral grey ramp (very strong contrast, warm then cool);
+rich warm one-family photograph (not told to go black and white; muted then warm); busy colours
+(muted then black and white); muted cool colours (black and white then high contrast); warm
+skin-like portrait (warm advice, no cool push); gentle colour with warm tones (vivid worded
+gently); neutral gentle light (warm and cool at equal strength); very soft light (high contrast
+first, no muted); almost no contrast (three tips); eight random images (finite measurements in
+range, 1-5 swatches, whole percentages summing to 100, valid tips); seven-colour image (merges
+to 5 or fewer); three equal colours (33/33/34); band boundaries; leads and breakdown wording;
+26 colour-name cases; look copy/alpha/clamping; black-and-white grey channels; warm/cool
+direction; muted/vivid spread; high contrast darkens darks and lightens lights; six looks
+distinct; suggestions never mutate measurements.
+
+### 17.7 Controls, preview and saving
+
+- **Study tab**: "03 Palette" (`#study-palette`, accessible label "Study 03: Colour palette").
+  At 600 px and below the three tabs sit in a three-column grid with the number stacked above
+  the label, each at least 44 px tall; at 320 px they fit across the 286 px column.
+- **Report**: no score panel. 01 Palette report holds the italic character line, the swatch bar
+  (segments sized by percentage in a bordered strip), the swatch list (chip, name, percentage;
+  up to five rows) and the fine print "This is a reading, not a verdict. Colour is a matter of
+  taste; the suggestions only name looks worth trying." 02 Colour measurements has the four
+  rows; 03 Suggestions has the three or four tips; the expandable "How the palette is measured"
+  explains the sample, measurements, swatches, recipes, saved JPEG and limits. Before a
+  photograph is loaded the first section shows "No photograph yet." and a short explanation.
+- **Look strip**: sits below the plate caption and is hidden until a photograph has a palette
+  result in Study 03. `#look-buttons` is a labelled group of seven buttons built once from
+  `[ORIGINAL, ...LOOKS]`: Original, Black and white, Warm, Cool, Muted, Vivid, High contrast.
+  The selected button has `aria-pressed="true"` and an ink fill with paper text; unselected
+  buttons are transparent with an ink border, paper-2 hover, and an accent focus ring. Original
+  is selected by default and on every new photograph; the chosen look is kept while switching
+  studies.
+- **Preview**: `draw()` in Study 03 shows the filtered working-copy canvas for the chosen look,
+  or the untouched bitmap for Original, with no overlay. The base pixels are read once
+  (`paletteBase`) and each look's filtered canvas is cached per look (`paletteLooks`) until a
+  new photograph; the same `applyLook` and cached canvas feed the preview and the saved file.
+  The canvas is not interactive in Study 03: no tab stop (`tabIndex = -1`), no crosshair, no
+  arrow keys.
+- **Save**: `#save-look` ("Save this look (JPEG)") appears only for a non-original look, below
+  the look buttons, full width at 600 px and below. It disables the button and shows "Saving…"
+  while `filtered.toBlob('image/jpeg', 0.92)` runs, downloads the result as
+  `{name}-{slug}.jpg`, removes the temporary link and revokes the object URL after 10 s.
+  `{name}` is the original filename without its extension, with `\ / : * ? " < > |` replaced by
+  `-`, trimmed and cut to 80 characters, falling back to "photo". For example `coffee.jpg` with
+  Warm saves `coffee-warm.jpg`. Errors show "The look could not be saved: {message}."
+- **Caption, meta and status**: run meta "Measured in N ms". Caption is the file name for
+  Original and "{Name} look — {file}" for a look. Status lines: initial "Choose a photograph to
+  read its palette and try the looks. No model is needed."; after measuring "Palette read in N
+  ms on this device. Try a look below the photograph."; on a look "Showing the {Name} look. Save
+  it as a JPEG if you like it."; on Original "Showing the original photograph."; after saving
+  "Saved the {Name} look as {file}."
+- **Plate numbering**: the plate and empty-plate labels are set per study from `STUDY_COPY`
+  (`Plate 01`, `Plate 02`, `Plate 03`) through `#plate-no` and `#plate-empty-no`.
+
+### 17.8 Study switch and shared state
+
+- Three adjacent tabs above the plate: "01 Rule of Thirds", "02 Symmetry", "03 Palette".
+  Switching updates the kicker, standfirst, empty hint, plate number, canvas label and help,
+  mode lines, footer, visible report, look strip, file-input state and tab order.
+- Study 03 state is separate: `palette` result, `paletteMs`, `paletteLook`, `paletteBase` and
+  `paletteLooks`. Loading a new photograph resets them and redraws. Each study keeps its own
+  report, status, caption and run meta; hidden reports show nothing and CSS counters recount the
+  visible sections.
+- Palette needs no model: the photo chooser is enabled in Study 03, the model button and
+  download progress are hidden, and the mode lines read "No model needed: the palette is read
+  from the photograph on this device." and "Palette · no model needed". The footer shows "Study
+  03 uses no model and no download: colours are read and the looks are previewed in your
+  browser, and the photograph stays on this device. A saved look is a new JPEG made on this
+  device; nothing is uploaded."
+- Loading a photograph in Study 03 measures palette and, if the model is ready in the
+  background, detection runs too; a detection that finishes while Study 03 is showing updates
+  only the hidden Study 01 DOM and state and leaves the palette report, look, caption, status
+  and preview untouched. Switching to Study 01 later starts or shows its analysis.
+
+### 17.9 Limits stated on the page
+
+The "How the palette is measured" section and footer say:
+
+- Colours are read from a small copy (long edge 256 px); swatches and percentages are
+  approximate, grouped dominant colours, not every colour in the picture.
+- There is no colour score. Colour is a matter of taste and the original may suit the
+  photograph best; suggestions only name looks worth trying.
+- The six looks are simple fixed pixel recipes, not a full editor; a saved look is a new JPEG
+  (long edge up to 1280 px, quality 0.92) made on the device, and the original file is never
+  changed.
+- FRAME does not recognise objects, faces or skin and does not know how the photograph was lit
+  or edited. The warm-colour reading is kept gentle when warm skin-like tones fill much of the
+  frame, but that is a colour test, not face detection.
+
+### 17.10 Acceptance checks
+
+- [x] `node tools/test-palette.mjs` 26/26, `node tools/test-composition.mjs` 30/30 and
+  `node tools/test-symmetry.mjs` 21/21 pass; `node tools/check-site.mjs` passes (site 9.6 MB).
+- [x] Six looks plus Original previewed on a colour photograph: black and white has zero
+  channel difference, warm is warmer and cool cooler than Original, muted lowers chroma, vivid
+  raises it, high contrast widens tone range; all six hashes are distinct; Original restores the
+  exact original hash; cached canvases give identical pixels.
+- [x] Saving downloads `coffee-warm.jpg` (valid JPEG, 72,859 bytes) and a long file name saves
+  as `...-2026-12-29-warm.jpg`; button resets after saving; Save is hidden for Original.
+- [x] Keyboard: Enter on a focused look button selects it (Muted), with a visible accent focus
+  ring; tab order starts with the three study tabs, then the photo button, the seven look
+  buttons and Save; the plate is skipped.
+- [x] Switching studies with a photograph keeps the chosen look and restores each study's
+  report, caption and status; Study 01 without the model hides its report; with the model
+  loaded, background detection does not disturb a Study 03 preview and switching back restores
+  Study 01.
+- [x] Layout at 1440, 390 and 320 px: no sideways overflow or out-of-view elements; all
+  buttons, look chips, summary toggles and footer links have at least a 44 px tap target at
+  phone widths and on desktop; look buttons are 44 px tall at 320 px; reduced motion removes
+  transitions; console only the known `favicon.ico` 404.
+- [x] Calibration on the seven fixtures matches the table in 17.6; flat white gives three tips
+  and one swatch; blank gives high contrast then vivid; portrait mirror gives warm then black
+  and white.
+- [x] Local end-to-end check passes 177/177 on `detect.html?v=15` at 1440, 390 and 320 px;
+  screenshots in `raw/design/palette-2027-01-02/`.
+- [ ] Live page checked after publishing.
+- [ ] Tried on the student's phone.

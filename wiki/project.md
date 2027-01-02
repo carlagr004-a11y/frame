@@ -1,18 +1,21 @@
 # Project
 
-Status: 2026-12-29. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; Study 02 (Symmetry, no model needed) has been added on the same page and checked locally. The public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
+Status: 2027-01-02. Milestones 1-5 complete: detection, main-subject correction, Rule of Thirds overlay, score, tips and the Spread design run at `detect.html`; Study 02 (Symmetry, no model needed) and Study 03 (Colour palette and six looks, no model needed) are on the same page and checked locally. The public example gallery is still open pending licensed photos. Milestone 6, testing and documentation, is in progress.
 
 Repository: https://github.com/carlagr004-a11y/frame (public, AGPL-3.0 planned)
 Live site: https://carlagr004-a11y.github.io/frame/ (GitHub Pages, published from `main` via GitHub Actions)
 
 ## Idea
 
-FRAME is a browser-based AI photography composition analyzer with two studies on one page. In
+FRAME is a browser-based AI photography composition analyzer with three studies on one page. In
 Study 01, a visitor uploads a photograph and receives a visual composition report: the main subject
 outlined, a rule-of-thirds grid with measurements, a score with a breakdown, and short suggestions
 for improvement. Study 02 compares the left and right halves of the whole photograph around the
-vertical centre line and scores mirror symmetry, with no model needed. All analysis runs in the
-visitor's browser; photographs never leave the device.
+vertical centre line and scores mirror symmetry, with no model needed. Study 03 reads the
+photograph's colour palette, shows its main colours as swatches, suggests looks worth trying with
+no colour score, and previews six looks (Black and white, Warm, Cool, Muted, Vivid, High contrast)
+with an optional JPEG save; it also needs no model. All analysis runs in the visitor's browser;
+photographs never leave the device.
 
 ## What a visitor does
 
@@ -24,6 +27,10 @@ visitor's browser; photographs never leave the device.
 5. Can switch to Study 02 — Symmetry, which draws the mirror axis and reports how closely the two
    halves mirror each other, with a breakdown, measurements and tips. It works before the model is
    loaded.
+6. Can switch to Study 03 — Palette, which reads the colours, shows the main colours as swatches,
+   four colour measurements and plain-language suggestions of looks worth trying, and previews
+   Original plus six looks under the photograph. A non-original look can be saved as a new JPEG on
+   the device. It also works without the model.
 
 ## Input and output
 
@@ -32,7 +39,10 @@ No camera capture in the first version.
 
 Output: the photograph with overlays (subject outline, thirds grid, intersections), a composition
 score out of 100, a breakdown of the measurements behind it, and 3-4 short suggestions. The report
-states that the score is a heuristic, not a verdict.
+states that the score is a heuristic, not a verdict. Study 02 adds a symmetry score out of 100 with
+its breakdown and 3-4 suggestions; Study 03 adds a character line, up to five colour swatches, four
+colour measurements, 3-4 suggestions to try and an optional saved JPEG of a previewed look, with no
+colour score.
 
 ## Audience and devices
 
@@ -46,6 +56,9 @@ laptop at home. The core experience must work at 320 px wide and on desktop, wit
   published under AGPL-3.0.
 - Study 02 (Symmetry) needs no model: `site/symmetry.js` compares a 256 px sample of the
   photograph's pixels in the page in a few milliseconds.
+- Study 03 (Palette) needs no model either: `site/palette.js` reads warmth, colour strength,
+  contrast, colour range and up to five swatches from a 256 px sample, and applies six simple look
+  recipes to the working copy for preview and JPEG saving (`detect.html?v=15`).
 - Main subject: a JavaScript port of the student's heuristic (confidence, size, position, semantics),
   plus tap-to-correct. YOLO26n knows 80 everyday classes; it cannot detect buildings, arches or
   balconies. Those are a later milestone.
@@ -74,5 +87,6 @@ elegant typography). The photograph is the main visual event; the interface stay
 Due in 2-3 weeks. The submitted version contains the core report: upload and examples, main
 subject detection with tap correction, rule-of-thirds overlay and measurements, score with breakdown,
 short tips, phone and laptop support, credits and limits. Study 02 (mirror symmetry of the whole
-photograph) was added beyond the first scope on the same page. Architecture detection, secondary
-subjects, camera capture and further composition rules are later milestones.
+photograph) and Study 03 (colour palette and six preview looks) were added beyond the first scope
+on the same page. Architecture detection, secondary subjects, camera capture and further
+composition rules are later milestones.

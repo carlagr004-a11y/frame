@@ -85,6 +85,30 @@ Tick an item only when it works and was checked. Add new items as they come up; 
 - [x] Live page with plain-language tips checked after publishing (2026-12-30, `detect.html?v=14`)
 - [ ] Student tries the plain-language tips on their phone and says whether they read clearly
 
+## Study 03: Colour palette and six looks (added 2027-01-02)
+
+- [x] Student chose: read the palette and try looks; six simple looks (Black and white, Warm,
+  Cool, Muted, Vivid, High contrast); suggestions to try with a reason and "Worth trying.", no
+  colour score
+- [x] Pure palette module `site/palette.js`: 256 px sample, warmth, colour strength, contrast,
+  colour range, up to five named swatches, bands, character line, breakdown, plain-language tips;
+  six look recipes and `applyLook`
+- [x] Checks `tools/test-palette.mjs` (26 checks); 30 composition and 21 symmetry checks still pass
+- [x] Third study tab "03 Palette" on `detect.html`, no model, shared photograph and study
+  switching; palette report with swatch bar/list, four measurement rows, tips and expandable
+  method/limits
+- [x] Look strip below the plate caption (Original plus six looks), cached preview canvases, Save
+  this look (JPEG) for non-original looks with a clean download name, hidden for Original
+- [x] Local browser checks on `detect.html?v=15` (177/177): preview pixels for every look and
+  Original, caching, keyboard, saved JPEGs and long name, study switching, background detection
+  isolation, 1440/390/320 layout, blank/flat/portrait photos, reduced motion; screenshots in
+  `raw/design/palette-2027-01-02/`
+- [x] Shared accessibility tweaks: 44 px summary toggles at every width, 44 px footer link tap
+  area, ink-bordered unselected look chips, stacked three-column study tabs at 600 px and below
+- [x] Wiki decision note 0006, specification (section 17), design, project, log and index updated
+- [ ] Live page checked after publishing
+- [ ] Tried on the student's phone
+
 ## Milestone 6: test, document, publish
 
 - [ ] Tested on Chrome/Edge and phone, WebGPU and WebAssembly
