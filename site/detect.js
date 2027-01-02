@@ -1,10 +1,11 @@
-// FRAME: Study 01 (Rule of Thirds, with YOLO26n in a worker) and Study 02 (mirror symmetry of the
-// whole photograph, measured from its pixels with no model). A study switch changes the copy, the
+// FRAME: Study 01 (Rule of Thirds, with YOLO26n in a worker), Study 02 (mirror symmetry of the
+// whole photograph, measured from its pixels with no model) and Study 03 (colour palette, six
+// preview looks and JPEG saving, also with no model). A study switch changes the copy, the
 // controls and the report; the photograph stays on the plate while switching.
 //
-// The maths lives in composition.js and symmetry.js, tested by tools/test-composition.mjs and
-// tools/test-symmetry.mjs. This file handles the page: file input, worker messages, pointer and
-// keyboard correction, canvas drawing and DOM.
+// The maths lives in composition.js, symmetry.js and palette.js, tested by tools/test-*.mjs. This
+// file handles the page: file input, worker messages, pointer and keyboard correction, canvas
+// drawing and DOM.
 
 import {
   buildTips,
@@ -13,13 +14,15 @@ import {
   scoreBox,
   scorePoint,
   thirdPoints,
-} from './composition.js?v=14';
-import { analyseSymmetry } from './symmetry.js?v=14';
+} from './composition.js?v=15';
+import { LOOKS, ORIGINAL, analysePalette, applyLook, lookInfo, lookName } from './palette.js?v=15';
+import { analyseSymmetry } from './symmetry.js?v=15';
 
 const kicker = document.querySelector('#kicker');
 const standfirst = document.querySelector('#standfirst');
 const studyThirds = document.querySelector('#study-thirds');
 const studySymmetry = document.querySelector('#study-symmetry');
+const studyPalette = document.querySelector('#study-palette');
 const loadButton = document.querySelector('#load-model');
 const fileInput = document.querySelector('#photo-input');
 const fileNameLabel = document.querySelector('#file-name');
@@ -32,10 +35,16 @@ const context = canvas.getContext('2d');
 const photoStage = document.querySelector('#photo-stage');
 const emptyHint = document.querySelector('#empty-hint');
 const plateCaption = document.querySelector('#plate-caption');
+const plateNo = document.querySelector('#plate-no');
+const plateEmptyNo = document.querySelector('#plate-empty-no');
 const runMeta = document.querySelector('#run-meta');
 const canvasHelp = document.querySelector('#canvas-help');
+const lookTools = document.querySelector('#look-tools');
+const lookButtons = document.querySelector('#look-buttons');
+const saveLookButton = document.querySelector('#save-look');
 const footerThirds = document.querySelector('#footer-thirds');
 const footerSymmetry = document.querySelector('#footer-symmetry');
+const footerPalette = document.querySelector('#footer-palette');
 
 const subjectPanel = document.querySelector('#subject-panel');
 const subjectNote = document.querySelector('#subject-note');
@@ -67,8 +76,19 @@ const symmetryMeasurements = document.querySelector('#symmetry-measurements');
 const symmetryTips = document.querySelector('#symmetry-tips');
 const axisToggle = document.querySelector('#axis-toggle');
 
+const paletteReport = document.querySelector('#palette-report');
+const paletteEmpty = document.querySelector('#palette-empty');
+const paletteSummary = document.querySelector('#palette-summary');
+const paletteLeadLine = document.querySelector('#palette-lead');
+const swatchBar = document.querySelector('#swatch-bar');
+const paletteSwatches = document.querySelector('#palette-swatches');
+const paletteDetail = document.querySelector('#palette-detail');
+const paletteBreakdownList = document.querySelector('#palette-breakdown');
+const paletteTips = document.querySelector('#palette-tips');
+
 const STUDY_COPY = {
   thirds: {
+    plate: 'Plate 01',
     kicker: 'Study No. 01 — Rule of Thirds',
     standfirst:
       'Choose a photograph. FRAME finds a likely main subject, draws the Rule of Thirds grid, measures the placement and gives a score with its reasons. You can correct the subject by tapping another box or by placing a point yourself. The photograph stays on this device.',
@@ -78,6 +98,7 @@ const STUDY_COPY = {
       'Tap a numbered box to choose that subject, or tap anywhere else to place a subject point yourself. With the photograph focused, the arrow keys move a point; Shift moves it faster.',
   },
   symmetry: {
+    plate: 'Plate 02',
     kicker: 'Study No. 02 — Symmetry',
     standfirst:
       'Choose a photograph. FRAME compares its left and right halves around the vertical centre line and shows how closely they mirror each other, with a score, measurements and suggestions. No model or download is needed, and the photograph stays on this device.',
@@ -85,6 +106,16 @@ const STUDY_COPY = {
     canvasLabel: 'Your photograph with a vertical mirror axis down the centre',
     canvasHelp:
       'The dashed line marks the vertical mirror axis at the centre of the photograph. The report compares the left half with the flipped right half. Switch off “Show the mirror axis” to see the photograph on its own.',
+  },
+  palette: {
+    plate: 'Plate 03',
+    kicker: 'Study No. 03 — Colour palette',
+    standfirst:
+      'Choose a photograph. FRAME reads its colours, shows the main colours as swatches and suggests looks worth trying, with plain reasons. Preview black and white, warm, cool, muted, vivid or high contrast on the photograph and save one as a JPEG if you like it. No model or download is needed, and the photograph stays on this device.',
+    emptyHint: 'Choose a photograph to read its palette and try six looks.',
+    canvasLabel: 'Your photograph with the selected look previewed',
+    canvasHelp:
+      'Choose a look to preview it on the photograph. The original file is never changed; a saved look is a new JPEG made on this device.',
   },
 };
 
@@ -112,9 +143,10 @@ let overlayScale = 1;
 const px = (value) => value * overlayScale;
 
 const SYMMETRY_SAMPLE = 256;
+const PALETTE_SAMPLE = 256;
 
 const state = {
-  study: 'thirds', // 'thirds' (Study 01) or 'symmetry' (Study 02)
+  study: 'thirds', // 'thirds' (Study 01), 'symmetry' (Study 02) or 'palette' (Study 03)
   bitmap: null,
   fileName: '',
   detections: [],
@@ -130,6 +162,11 @@ const state = {
   symmetry: null,
   symmetryMs: 0,
   axis: true,
+  palette: null,
+  paletteMs: 0,
+  paletteLook: 'original',
+  paletteBase: null, // working-copy pixels, read once for the look previews and the saved JPEG
+  paletteLooks: new Map(), // look id -> filtered canvas, built the first time a look is shown
   thirdsMeta: 'No analysis yet',
 };
 
@@ -143,10 +180,11 @@ let jobId = 0;
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 
 // Each study keeps its own status line, so a background message from the detector cannot overwrite
-// the symmetry message (or the other way round).
+// the symmetry or palette message (or the other way round).
 const statusByStudy = {
   thirds: 'Load the model first. It downloads once and is then kept in this browser.',
   symmetry: 'Choose a photograph to measure its mirror symmetry. No model is needed.',
+  palette: 'Choose a photograph to read its palette and try the looks. No model is needed.',
 };
 
 function setStatus(text, study = state.study) {
@@ -166,13 +204,18 @@ function fail(message, study = state.study) {
 // Model and photograph
 
 function updateProgress() {
-  progress.hidden = state.study === 'symmetry' || !loadingModel;
+  progress.hidden = state.study !== 'thirds' || !loadingModel;
 }
 
 function updateModeLines() {
   if (state.study === 'symmetry') {
     modeLine.textContent = 'No model needed: symmetry is measured from the photograph on this device.';
     topMode.textContent = 'Symmetry · no model needed';
+    return;
+  }
+  if (state.study === 'palette') {
+    modeLine.textContent = 'No model needed: the palette is read from the photograph on this device.';
+    topMode.textContent = 'Palette · no model needed';
     return;
   }
   if (ready) {
@@ -279,6 +322,10 @@ fileInput.addEventListener('change', async () => {
       runSymmetry();
       return;
     }
+    if (state.study === 'palette') {
+      runPalette();
+      return;
+    }
     draw();
     if (!ready) {
       setStatus('Photograph ready. Load the model to analyse it.', 'thirds');
@@ -330,6 +377,11 @@ function resetAnalysis() {
   state.score = null;
   state.symmetry = null;
   state.symmetryMs = 0;
+  state.palette = null;
+  state.paletteMs = 0;
+  state.paletteLook = ORIGINAL.id;
+  state.paletteBase = null;
+  state.paletteLooks.clear();
   state.thirdsMeta = ready ? 'Ready to analyse' : 'Load the model to analyse';
   report.hidden = true;
   subjectPanel.hidden = true;
@@ -337,6 +389,8 @@ function resetAnalysis() {
   showAllButton.hidden = true;
   canvas.classList.remove('ready');
   renderSymmetryReport();
+  renderPaletteReport();
+  updateLookTools();
   updatePlate();
 }
 
@@ -412,6 +466,188 @@ function renderSymmetryReport() {
   symmetryTips.replaceChildren(...result.tips.map(tipItem));
 }
 
+// ---------------------------------------------------------------------------
+// Study 03: read the palette from a small sampled copy, then show the report, swatches and looks.
+
+function runPalette() {
+  if (!state.bitmap) return;
+  const started = performance.now();
+  const scale = Math.min(1, PALETTE_SAMPLE / Math.max(state.bitmap.width, state.bitmap.height));
+  const width = Math.max(1, Math.round(state.bitmap.width * scale));
+  const height = Math.max(1, Math.round(state.bitmap.height * scale));
+  const sample = document.createElement('canvas');
+  sample.width = width;
+  sample.height = height;
+  const sampleContext = sample.getContext('2d', { willReadFrequently: true });
+  sampleContext.drawImage(state.bitmap, 0, 0, width, height);
+  const imageData = sampleContext.getImageData(0, 0, width, height);
+  state.palette = analysePalette(imageData);
+  state.paletteMs = Math.max(1, Math.round(performance.now() - started));
+  renderPaletteReport();
+  updateLookTools();
+  updatePlate();
+  if (state.study === 'palette') {
+    draw();
+    setStatus(
+      state.palette
+        ? `Palette read in ${state.paletteMs} ms on this device. Try a look below the photograph.`
+        : 'This photograph could not be read for its colours.',
+      'palette',
+    );
+  }
+}
+
+function renderPaletteReport() {
+  const result = state.bitmap ? state.palette : null;
+  paletteEmpty.hidden = Boolean(result);
+  paletteSummary.hidden = !result;
+  paletteDetail.hidden = !result;
+  if (!result) {
+    swatchBar.replaceChildren();
+    paletteSwatches.replaceChildren();
+    paletteBreakdownList.replaceChildren();
+    paletteTips.replaceChildren();
+    return;
+  }
+
+  paletteLeadLine.textContent = result.lead;
+  swatchBar.replaceChildren(
+    ...result.swatches.map((swatch) => {
+      const segment = document.createElement('span');
+      segment.style.background = swatch.hex;
+      segment.style.width = `${swatch.percent}%`;
+      return segment;
+    }),
+  );
+  paletteSwatches.replaceChildren(
+    ...result.swatches.map((swatch) => {
+      const item = document.createElement('li');
+      const chip = document.createElement('span');
+      chip.className = 'swatch-chip';
+      chip.style.background = swatch.hex;
+      chip.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.className = 'swatch-name';
+      name.textContent = swatch.name.charAt(0).toUpperCase() + swatch.name.slice(1);
+      const share = document.createElement('span');
+      share.className = 'swatch-share';
+      share.textContent = `${swatch.percent}%`;
+      item.append(chip, name, share);
+      return item;
+    }),
+  );
+  paletteBreakdownList.replaceChildren(
+    ...result.breakdown.map((row) => breakdownItem(row.part, row.value, row.reason)),
+  );
+  paletteTips.replaceChildren(...result.tips.map(tipItem));
+}
+
+// The look buttons are built once from the module's list, so the page and the recipes cannot
+// drift apart.
+function buildLookButtons() {
+  lookButtons.replaceChildren(
+    ...[ORIGINAL, ...LOOKS].map((look) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'look-btn';
+      button.dataset.look = look.id;
+      button.textContent = look.name;
+      button.setAttribute('aria-pressed', String(look.id === state.paletteLook));
+      button.addEventListener('click', () => selectLook(look.id));
+      return button;
+    }),
+  );
+}
+
+function updateLookTools() {
+  const hasResult = Boolean(state.bitmap && state.palette);
+  lookTools.hidden = !(state.study === 'palette' && hasResult);
+  for (const button of lookButtons.querySelectorAll('.look-btn')) {
+    button.setAttribute('aria-pressed', String(button.dataset.look === state.paletteLook));
+  }
+  saveLookButton.hidden = !(hasResult && state.paletteLook !== ORIGINAL.id);
+}
+
+function selectLook(lookId) {
+  if (!state.bitmap || !state.palette) return;
+  const info = lookInfo(lookId);
+  if (!info) return;
+  state.paletteLook = info.id;
+  updateLookTools();
+  updatePlate();
+  draw();
+  setStatus(
+    info.id === ORIGINAL.id
+      ? 'Showing the original photograph.'
+      : `Showing the ${info.name} look. Save it as a JPEG if you like it.`,
+    'palette',
+  );
+}
+
+// The working-copy pixels are read once, the first time a look is shown. Each look is applied by
+// the same pure function for the preview and for the saved JPEG, and cached until a new photo.
+function paletteBase() {
+  if (state.paletteBase) return state.paletteBase;
+  if (!state.bitmap) return null;
+  const base = document.createElement('canvas');
+  base.width = state.bitmap.width;
+  base.height = state.bitmap.height;
+  const baseContext = base.getContext('2d', { willReadFrequently: true });
+  baseContext.drawImage(state.bitmap, 0, 0);
+  state.paletteBase = baseContext.getImageData(0, 0, base.width, base.height);
+  return state.paletteBase;
+}
+
+function lookCanvas(lookId) {
+  if (lookId === ORIGINAL.id) return null;
+  if (state.paletteLooks.has(lookId)) return state.paletteLooks.get(lookId);
+  const base = paletteBase();
+  if (!base) return null;
+  const pixels = applyLook(base.data, lookId);
+  const filtered = document.createElement('canvas');
+  filtered.width = base.width;
+  filtered.height = base.height;
+  const filteredContext = filtered.getContext('2d');
+  filteredContext.putImageData(new ImageData(pixels, base.width, base.height), 0, 0);
+  state.paletteLooks.set(lookId, filtered);
+  return filtered;
+}
+
+function lookFileName(fileName, slug) {
+  const base = (fileName || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+  const safe = base.replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 80) || 'photo';
+  return `${safe}-${slug}.jpg`;
+}
+
+async function saveLook() {
+  if (!state.bitmap || !state.palette || state.paletteLook === ORIGINAL.id) return;
+  const info = lookInfo(state.paletteLook);
+  const filtered = info ? lookCanvas(info.id) : null;
+  if (!info || !filtered) return;
+
+  saveLookButton.disabled = true;
+  saveLookButton.textContent = 'Saving…';
+  try {
+    const blob = await new Promise((resolve) => filtered.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) throw new Error('the browser could not make the JPEG');
+    const url = URL.createObjectURL(blob);
+    const downloadName = lookFileName(state.fileName, info.slug);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = downloadName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setStatus(`Saved the ${info.name} look as ${downloadName}.`, 'palette');
+  } catch (error) {
+    setStatus(`The look could not be saved: ${error.message}.`, 'palette');
+  } finally {
+    saveLookButton.disabled = false;
+    saveLookButton.textContent = 'Save this look (JPEG)';
+  }
+}
+
 function updatePlate() {
   if (!state.fileName) {
     plateCaption.textContent = 'No photograph selected';
@@ -421,6 +657,14 @@ function updatePlate() {
   if (state.study === 'symmetry') {
     plateCaption.textContent = state.fileName;
     runMeta.textContent = state.symmetry ? `Measured in ${state.symmetryMs} ms` : 'No analysis yet';
+    return;
+  }
+  if (state.study === 'palette') {
+    plateCaption.textContent =
+      state.palette && state.paletteLook !== ORIGINAL.id
+        ? `${lookName(state.paletteLook)} look — ${state.fileName}`
+        : state.fileName;
+    runMeta.textContent = state.palette ? `Measured in ${state.paletteMs} ms` : 'No analysis yet';
     return;
   }
   if (state.mode === 'box' && state.candidates[state.selectedRank - 1]) {
@@ -437,32 +681,41 @@ function updatePlate() {
 // Study switch
 
 function updateStudyUi() {
+  const isThirds = state.study === 'thirds';
   const isSymmetry = state.study === 'symmetry';
+  const isPalette = state.study === 'palette';
   const copy = STUDY_COPY[state.study];
 
   kicker.textContent = copy.kicker;
   standfirst.textContent = copy.standfirst;
   emptyHint.textContent = copy.emptyHint;
+  plateNo.textContent = copy.plate;
+  plateEmptyNo.textContent = copy.plate;
   canvas.setAttribute('aria-label', copy.canvasLabel);
   canvasHelp.textContent = copy.canvasHelp;
-  canvas.tabIndex = isSymmetry ? -1 : 0;
-  canvas.classList.toggle('ready', state.analysed && !isSymmetry);
+  canvas.tabIndex = isThirds ? 0 : -1;
+  canvas.classList.toggle('ready', isThirds && state.analysed);
 
-  studyThirds.setAttribute('aria-pressed', String(!isSymmetry));
+  studyThirds.setAttribute('aria-pressed', String(isThirds));
   studySymmetry.setAttribute('aria-pressed', String(isSymmetry));
-  footerThirds.hidden = isSymmetry;
+  studyPalette.setAttribute('aria-pressed', String(isPalette));
+  footerThirds.hidden = !isThirds;
   footerSymmetry.hidden = !isSymmetry;
+  footerPalette.hidden = !isPalette;
 
-  loadButton.hidden = isSymmetry;
+  loadButton.hidden = !isThirds;
   loadButton.disabled = loadingModel || ready;
   updateProgress();
-  fileInput.disabled = isSymmetry ? false : !ready;
+  fileInput.disabled = isThirds ? !ready : false;
   symmetryReport.hidden = !isSymmetry;
-  report.hidden = isSymmetry || !state.analysed;
-  subjectPanel.hidden = isSymmetry || !state.analysed;
+  paletteReport.hidden = !isPalette;
+  report.hidden = !isThirds || !state.analysed;
+  subjectPanel.hidden = !isThirds || !state.analysed;
 
   updateModeLines();
   renderSymmetryReport();
+  renderPaletteReport();
+  updateLookTools();
   updatePlate();
 }
 
@@ -481,7 +734,18 @@ function setStudy(next) {
     return;
   }
 
-  // Study 01 needs the model. If it is ready and this photograph came from Study 02, analyse now.
+  if (next === 'palette') {
+    if (state.bitmap && !state.palette) {
+      runPalette();
+    } else {
+      if (state.bitmap) draw();
+      showStatusForStudy();
+    }
+    return;
+  }
+
+  // Study 01 needs the model. If it is ready and this photograph came from Study 02 or 03,
+  // analyse now.
   if (state.bitmap && ready && !state.analysed && !state.analysing) {
     analyse();
   } else if (state.bitmap && !ready && !state.analysed) {
@@ -496,6 +760,8 @@ function setStudy(next) {
 
 studyThirds.addEventListener('click', () => setStudy('thirds'));
 studySymmetry.addEventListener('click', () => setStudy('symmetry'));
+studyPalette.addEventListener('click', () => setStudy('palette'));
+saveLookButton.addEventListener('click', saveLook);
 
 axisToggle.addEventListener('change', () => {
   state.axis = axisToggle.checked;
@@ -826,6 +1092,16 @@ function draw() {
   colours = readStyle();
 
   context.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (state.study === 'palette') {
+    // Show the chosen look's filtered canvas when it is ready, otherwise the untouched photograph.
+    const filtered = state.palette && state.paletteLook !== ORIGINAL.id
+      ? lookCanvas(state.paletteLook)
+      : null;
+    context.drawImage(filtered ?? state.bitmap, 0, 0);
+    return;
+  }
+
   context.drawImage(state.bitmap, 0, 0);
   overlayScale = canvas.width / Math.max(canvas.getBoundingClientRect().width, 1);
 
@@ -1050,5 +1326,6 @@ function circle(x, y, radius, colour) {
 // ---------------------------------------------------------------------------
 // Start in Study 01 with the copy, controls and status line in sync with the state.
 
+buildLookButtons();
 updateStudyUi();
 showStatusForStudy();

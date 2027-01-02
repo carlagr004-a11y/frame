@@ -395,6 +395,46 @@
         color: var(--ink-soft);
       }
 
+      /* looks (Study 03) */
+      .look-tools {
+        margin-top: 0.85rem;
+      }
+      .look-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .look-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        padding: 0.45rem 0.8rem;
+        border: 1px solid var(--ink);
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        line-height: 1.2;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          background-color 140ms ease,
+          color 140ms ease,
+          border-color 140ms ease;
+      }
+      .look-btn[aria-pressed="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .save-look {
+        margin-top: 0.7rem;
+      }
+
       /* sidebar */
       .sidebar {
         min-width: 0;
@@ -611,6 +651,50 @@
         color: var(--ink-soft);
       }
 
+      /* palette swatches (Study 03) */
+      .swatch-bar {
+        display: flex;
+        height: 0.6rem;
+        margin: 0.25rem 0 0.7rem;
+        border: 1px solid var(--ink);
+        background: var(--paper);
+      }
+      .swatch-bar span {
+        display: block;
+        height: 100%;
+      }
+      .swatches {
+        list-style: none;
+        margin: 0 0 0.7rem;
+        padding: 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .swatches li {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.38rem 0;
+        border-top: 1px solid var(--rule);
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
+      .swatch-chip {
+        display: block;
+        width: 0.95rem;
+        height: 0.95rem;
+        border: 1px solid rgba(21, 20, 16, 0.3);
+      }
+      .swatch-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .swatch-share {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
       /* tips */
       .tips {
         list-style: none;
@@ -644,7 +728,7 @@
         padding-top: 0.15rem;
       }
       summary {
-        padding: 0.55rem 0;
+        padding: 0.85rem 0;
         cursor: pointer;
         font-size: 0.68rem;
         font-weight: 600;
@@ -676,6 +760,9 @@
         margin: 0;
       }
       footer a {
+        display: inline-block;
+        margin: -1rem -0.25rem;
+        padding: 1rem 0.25rem;
         color: var(--ink);
         text-decoration-thickness: 1px;
         text-underline-offset: 0.15em;
@@ -704,6 +791,10 @@
           color: var(--paper);
         }
         .study-btn:not([aria-pressed="true"]):hover {
+          background: var(--paper-2);
+        }
+        .look-btn:not([aria-pressed="true"]):hover {
+          border-color: var(--ink);
           background: var(--paper-2);
         }
         .cand:not([aria-pressed="true"]):hover {
@@ -751,15 +842,30 @@
           font-size: 0.9rem;
         }
         .studies {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           width: 100%;
         }
         .study-btn {
-          flex: 1 1 0;
+          flex-direction: column;
           justify-content: center;
-          gap: 0.4rem;
-          padding: 0.5rem 0.45rem;
+          gap: 0.2rem;
+          padding: 0.45rem 0.3rem;
+          font-size: 0.62rem;
+          letter-spacing: 0.06em;
+          line-height: 1.2;
+          text-align: center;
+        }
+        .study-no {
+          font-size: 0.95rem;
+        }
+        .look-btn {
+          padding: 0.45rem 0.65rem;
           font-size: 0.64rem;
           letter-spacing: 0.07em;
+        }
+        .save-look {
+          width: 100%;
         }
         .controls {
           gap: 0.55rem;
@@ -782,9 +888,6 @@
         }
         .score-number {
           font-size: 4.8rem;
-        }
-        summary {
-          padding: 0.85rem 0;
         }
         footer {
           grid-template-columns: 1fr;
@@ -840,6 +943,15 @@
         >
           <span class="study-no">02</span> Symmetry
         </button>
+        <button
+          id="study-palette"
+          class="study-btn"
+          type="button"
+          aria-pressed="false"
+          aria-label="Study 03: Colour palette"
+        >
+          <span class="study-no">03</span> Palette
+        </button>
       </div>
 
       <div class="controls" role="group" aria-label="Model and photograph">
@@ -871,15 +983,21 @@
               tabindex="0"
             ></canvas>
             <p id="photo-empty" class="photo-empty">
-              <span class="empty-kicker">Plate 01</span>
+              <span id="plate-empty-no" class="empty-kicker">Plate 01</span>
               <span class="empty-title">Your photograph will appear here.</span>
               <span id="empty-hint" class="empty-hint">Load the model and choose a photograph to begin.</span>
             </p>
           </div>
           <figcaption class="plate-caption">
-            <span><strong>Plate 01</strong> — <span id="plate-caption">No photograph selected</span></span>
+            <span><strong id="plate-no">Plate 01</strong> — <span id="plate-caption">No photograph selected</span></span>
             <span id="run-meta">No analysis yet</span>
           </figcaption>
+          <div id="look-tools" class="look-tools" hidden>
+            <div id="look-buttons" class="look-buttons" role="group" aria-label="Preview a look"></div>
+            <button id="save-look" class="btn save-look" type="button" hidden>
+              Save this look (JPEG)
+            </button>
+          </div>
           <p id="canvas-help" class="canvas-help">
             Tap a numbered box to choose that subject, or tap anywhere else to place a subject point
             yourself. With the photograph focused, the arrow keys move a point; Shift moves it
@@ -1034,6 +1152,77 @@
               </details>
             </div>
           </div>
+
+          <div id="palette-report" hidden>
+            <section class="section" aria-labelledby="palette-heading">
+              <h2 class="section-title" id="palette-heading">
+                <span aria-hidden="true"></span> Palette report
+              </h2>
+              <div id="palette-empty">
+                <p class="score-band">No photograph yet.</p>
+                <p class="subject-note">
+                  Choose a photograph to read its colours and try six looks. No model or download
+                  is needed; the photograph stays on this device.
+                </p>
+              </div>
+              <div id="palette-summary" hidden>
+                <p id="palette-lead" class="score-band"></p>
+                <div id="swatch-bar" class="swatch-bar" aria-hidden="true"></div>
+                <ul id="palette-swatches" class="swatches" role="list" aria-label="Main colours"></ul>
+                <p class="fine">
+                  This is a reading, not a verdict. Colour is a matter of taste; the suggestions
+                  only name looks worth trying.
+                </p>
+              </div>
+            </section>
+
+            <div id="palette-detail" hidden>
+              <section class="section" aria-labelledby="palette-measure-heading">
+                <h3 class="section-title" id="palette-measure-heading">
+                  <span aria-hidden="true"></span> Colour measurements
+                </h3>
+                <ul id="palette-breakdown" class="breakdown" role="list"></ul>
+              </section>
+
+              <section class="section" aria-labelledby="palette-tips-heading">
+                <h3 class="section-title" id="palette-tips-heading">
+                  <span aria-hidden="true"></span> Suggestions
+                </h3>
+                <ol id="palette-tips" class="tips" role="list"></ol>
+              </section>
+
+              <details>
+                <summary>How the palette is measured</summary>
+                <p>
+                  FRAME takes a small copy of the photograph (long edge 256 pixels) and reads its
+                  colours. Warmth is the average amount of red minus blue, from -1 (cool) to +1
+                  (warm). Colour strength is how far the strongest channel sits from the weakest on
+                  average, from 0 (grey) to 1 (fully saturated). Contrast is the gap between the
+                  darkest part and the lightest part of the tones, measured from the 5th to the
+                  95th percentile. Colour range compares the hues of the noticeably coloured
+                  pixels: it runs from one main colour to a wide spread around the colour wheel.
+                  The swatches are up to five dominant colours found by grouping similar pixels;
+                  percentages are rounded to whole numbers.
+                </p>
+                <p>
+                  The six looks are simple pixel recipes: Black and white turns the photograph
+                  grey and adds a little contrast; Warm lifts red and lowers blue; Cool does the
+                  opposite; Muted lowers colour strength and lifts the blacks slightly; Vivid
+                  raises colour strength with a touch of contrast; High contrast deepens the darks
+                  and brightens the lights. The preview and the saved JPEG (long edge up to 1280
+                  pixels) use the same copy of the photograph in your browser, so they match.
+                </p>
+                <p>
+                  There is no colour score. FRAME does not recognise objects, faces or skin, and
+                  it does not know how the photograph was lit or edited; it reads pixels only. A
+                  warm-colour reading is kept gentle when warm skin-like tones fill much of the
+                  frame, but that is a colour test, not face detection. The suggestions are rules
+                  of thumb, and colour is a matter of taste: often more than one look will suit
+                  the same photograph, and the original may suit it best.
+                </p>
+              </details>
+            </div>
+          </div>
         </aside>
       </main>
 
@@ -1049,10 +1238,15 @@
           compared in your browser, and the photograph stays on this device. Only a vertical mirror
           axis at the centre of the frame is measured.
         </p>
+        <p id="footer-palette" hidden>
+          Study 03 uses no model and no download: colours are read and the looks are previewed in
+          your browser, and the photograph stays on this device. A saved look is a new JPEG made
+          on this device; nothing is uploaded.
+        </p>
         <p class="credit-mark">FRAME</p>
       </footer>
     </div>
 
-    <script type="module" src="./detect.js?v=14"></script>
+    <script type="module" src="./detect.js?v=15"></script>
   </body>
 </html>
