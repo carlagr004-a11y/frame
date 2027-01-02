@@ -314,6 +314,13 @@ Design decisions:
   the phone-only override removed); footer links get a 44 px tap area with padding and negative
   margin; the look chips use an ink border when unselected. The study tabs stack their number and
   label on phones. All targets in the automated check are at least 44 px at 1440, 390 and 320 px.
+- **Title area simplified (2027-01-02, student request)**: the small red "Study No. 01 — Rule of
+  Thirds" line above "Read the composition" is removed on every study, so the title stands alone.
+  The explanation under the title is now one general description of FRAME that stays the same
+  across all three studies: "Use FRAME to help you correct and improve your photo composition.
+  Choose a photograph and explore the studies below — everything runs on this device." It names
+  no single study; the names live on the three tabs. The earlier per-study kicker and standfirst
+  described in the Study 02 notes are no longer on the page.
 
 Final screenshots in `raw/design/palette-2027-01-02/`: `palette-empty-laptop-1440.png`,
 `palette-empty-phone-390.png`, `palette-empty-phone-320.png`,
@@ -325,7 +332,8 @@ Final screenshots in `raw/design/palette-2027-01-02/`: `palette-empty-laptop-144
 `palette-regression-palette-cool-1440.png`.
 
 Checked locally on `detect.html?v=15` (headless Chrome CDP script, 177/177 checks; unit checks
-26 + 30 + 21; `node tools/check-site.mjs` passes, site 9.6 MB):
+26 + 30 + 21; `node tools/check-site.mjs` passes, site 9.6 MB; re-run on `detect.html?v=16` after
+the title-area change: 180/180):
 
 - Coffee at laptop width: character line "Warm and vivid, with one main colour and very strong
   contrast.", swatches terracotta 32%, orange 30%, charcoal 17%, deep red 11%, peach 10%,
@@ -398,3 +406,8 @@ Checked locally on `detect.html?v=15` (headless Chrome CDP script, 177/177 check
   strip under the plate caption (Original plus six looks), ink-bordered chips, ink fill for the
   selected look, and a save button that appears only for a non-original look. Shared fixes:
   44 px summary toggles at every width and footer link tap areas. Details in decision 0006.
+- 2027-01-02: at the student's request, the red "Study No. …" line above the title was removed
+  and the explanation under the title became one general description of FRAME for all studies
+  ("Use FRAME to help you correct and improve your photo composition. Choose a photograph and
+  explore the studies below — everything runs on this device."), with study names only on the
+  tabs.

@@ -531,3 +531,22 @@ research, data, train, build, test, publish, fix, decision.
   (site 9.6 MB).
 - Wiki updated: decision 0006, specification section 17, design, project, roadmap, index and this
   log. Not yet checked: live page and the student's phone.
+
+## [2027-01-02] fix | Title area simplified; general explanation under the title
+
+- Student request: remove the red "Study No. …" line above "Read the composition", and make the
+  explanation under the title a general description of FRAME for using the website (like "use
+  FRAME to help you correct your photo composition"), without mentioning Rule of Thirds.
+- `site/detect.html`: removed the `#kicker` element and the `.kicker` style; the standfirst is now
+  the static general line "Use FRAME to help you correct and improve your photo composition.
+  Choose a photograph and explore the studies below — everything runs on this device."; script
+  bumped to `v=16`.
+- `site/detect.js`: removed the kicker reference and the per-study kicker/standfirst entries from
+  `STUDY_COPY`; the explanation no longer changes with the study; imports bumped to `v=16`.
+- Checks: palette 26, composition 30 and symmetry 21 checks pass; `node tools/check-site.mjs`
+  passes (site 9.6 MB). The CDP harness was updated to `v=16` with checks that no kicker line
+  exists on any study, that the explanation is identical on every snapshot, and that it names no
+  single study: 180/180 pass, console only the known favicon 404. Screenshots in
+  `raw/design/palette-2027-01-02/` regenerated; title area looks clean at 1440, 390 and 320 px
+  for all three studies.
+- Wiki updated: specification 16.8 and 17.8, design and this log. Next: push and live check.

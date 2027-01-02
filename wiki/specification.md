@@ -597,8 +597,9 @@ measurement words.
 - Two adjacent pressed-state buttons sit above the plate: "01 Rule of Thirds"
   (`#study-thirds`, pressed by default) and "02 Symmetry" (`#study-symmetry`), each at least
   44 px tall; on a 320 px screen the pair fits on one row (286 x 46 px).
-- Switching study updates the kicker, standfirst, empty hint, canvas label and help, mode lines,
-  footer, visible report, file-input state and tab order.
+- Switching study updates the empty hint, canvas label and help, mode lines, footer, visible
+  report, file-input state and tab order. (Before 2027-01-02 the switch also changed a red study
+  kicker and a per-study standfirst; both were removed — see 17.8.)
 - The photograph stays on the plate when switching. Each study keeps its own report, status line,
   caption and run meta; hidden reports do not show or leak into the active one (CSS counters
   recount the visible sections).
@@ -892,8 +893,15 @@ distinct; suggestions never mutate measurements.
 ### 17.8 Study switch and shared state
 
 - Three adjacent tabs above the plate: "01 Rule of Thirds", "02 Symmetry", "03 Palette".
-  Switching updates the kicker, standfirst, empty hint, plate number, canvas label and help,
-  mode lines, footer, visible report, look strip, file-input state and tab order.
+  Switching updates the empty hint, plate number, canvas label and help, mode lines, footer,
+  visible report, look strip, file-input state and tab order.
+- **Title area (all studies, since 2027-01-02):** the small red "Study No. …" kicker line above
+  the title is gone, and the title "Read the composition" stands alone. The explanation under it
+  is one general description of FRAME that never changes with the study: "Use FRAME to help you
+  correct and improve your photo composition. Choose a photograph and explore the studies below —
+  everything runs on this device." Study names appear only on the three tabs; `STUDY_COPY` holds
+  the plate number, empty hint, canvas label and canvas help for each study, not a kicker or
+  standfirst.
 - Study 03 state is separate: `palette` result, `paletteMs`, `paletteLook`, `paletteBase` and
   `paletteLooks`. Loading a new photograph resets them and redraws. Each study keeps its own
   report, status, caption and run meta; hidden reports show nothing and CSS counters recount the
